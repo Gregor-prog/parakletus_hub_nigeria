@@ -35,6 +35,7 @@ export type Invite = {
   iat: number; // issued at (unix seconds)
   exp: number; // expires at (unix seconds)
   t?: 1; // test link: may open the sample page on the live site
+  p?: 1; // may open locked company papers
 };
 
 export type InviteCheck =
@@ -70,6 +71,7 @@ export function createInvite(
   hours: number,
   now = Math.floor(Date.now() / 1000),
   test = false,
+  papers = false,
 ): { token: string; invite: Invite } | null {
   const key = secret();
   if (!key) return null;
@@ -82,6 +84,7 @@ export function createInvite(
     iat: now,
     exp: now + h * 3600,
     ...(test ? { t: 1 as const } : {}),
+    ...(papers ? { p: 1 as const } : {}),
   };
   const body = Buffer.from(JSON.stringify(invite)).toString("base64url");
   return { token: `${body}.${sign(body, key)}`, invite };
@@ -149,6 +152,6 @@ export function inviteCookieOptions(invite: Invite, now = Math.floor(Date.now() 
 }
 
 /** Minimal access log line (Vercel/host logs). No token, no IP, no email. */
-export function logAccess(event: "dataroom.enter" | "dataroom.denied", detail: Record<string, string | number>) {
+export function logAccess(event: "dataroom.enter" | "dataroom.denied" | "dataroom.paper", detail: Record<string, string | number>) {
   console.info(JSON.stringify({ event, at: new Date().toISOString(), ...detail }));
 }

@@ -54,6 +54,13 @@ export function LinkForm({ disabled, approved }: { disabled: boolean; approved: 
             </label>
           ))}
         </fieldset>
+        <label className="nxa__papers">
+          <input type="checkbox" name="papers" value="1" disabled={disabled} />
+          <span>
+            Can open company papers
+            <span className="muted">Opens everything marked locked below. Leave this off for a first meeting.</span>
+          </span>
+        </label>
         {state && !state.ok && (
           <p className="form__error" role="alert">
             {state.error}
@@ -78,7 +85,7 @@ export function LinkForm({ disabled, approved }: { disabled: boolean; approved: 
             {state.org ? ` · ${state.org}` : ""}
           </p>
           <p className="muted">
-            Works until <b>{WHEN.format(new Date(state.exp * 1000))} WAT</b>. Link ID <code>{state.id}</code> (keep it to revoke this link early).
+            Works until <b>{WHEN.format(new Date(state.exp * 1000))} WAT</b>. Link ID <code>{state.id}</code> (keep it to revoke this link early). {state.papers ? "It opens locked company papers." : "Locked company papers stay closed."}
           </p>
           <div className="nxa__link">
             <input className="field__input mono" readOnly value={state.link} onFocus={(e) => e.currentTarget.select()} aria-label="Private link" />

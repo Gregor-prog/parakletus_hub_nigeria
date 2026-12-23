@@ -63,6 +63,27 @@ Scenes are the `[data-s]` sections in `page.tsx`, in the same order as the lists
 The counts come from the snapshot, so three figures need a `key`: `schools`, `students` and `teachers`.
 Report cards in `public/dataroom` are specimens with invented pupils. Never use a real one.
 
+## Company papers
+
+Certificates, letters, reports and registration numbers live in a private content folder, never in this repository:
+
+```
+content.json   the approved snapshot
+files/         the papers: small letters, numbers and dashes, ending in .pdf, .jpg or .png
+```
+
+`DATAROOM_SNAPSHOT_URL` points at `content.json`; papers are read from `files/` beside it with the same token.
+A change to `content.json` reaches investors within about five minutes, with no redeploy.
+
+- Each paper opens at `/papers/<name>`, which checks the investor's link on every request and logs `dataroom.paper`.
+- **Locked is the default.** A paper or registration number opens for every link only with `"access": "everyone"`. The rest need a link made with "Can open company papers".
+- `"featured": true` with a `preview` picture puts a paper in the Recognition section.
+- `updates` is a dated list shown under Progress. The page shows the newest four.
+- An opened PDF can be saved, and carries no watermark. Ending a link stops new openings, not saved copies.
+- If the private store can't be reached, a server keeps the last approved copy for up to a day. If the snapshot is removed, investors stop seeing it.
+
+Check a folder with `node scripts/dataroom-check.mjs <folder>`. Preview it with `DATAROOM_LOCAL_DIR=<folder> pnpm dev`.
+
 ## Runbook
 
 - **Settings:** see `.env.example`. A change takes effect after a redeploy.

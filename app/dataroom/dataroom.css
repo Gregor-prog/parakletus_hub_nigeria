@@ -136,7 +136,29 @@ header i{font-style:normal}
 .fold fieldset{border:0;padding:0;margin:0 0 38px;break-inside:avoid}
 .fold legend{font-weight:750;font-stretch:88%;font-size:1.65rem;letter-spacing:-.025em;line-height:1.1;padding:0 0 10px}
 .fold label{display:grid;grid-template-columns:24px 1fr;gap:14px;align-items:center;padding:11px 0;border-top:1px solid #cfc3e6;cursor:pointer;line-height:1.25}
-.fold .open{display:block;padding:11px 0;border-top:1px solid #cfc3e6;font-weight:650}
+.fold .open{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid #cfc3e6;line-height:1.25;text-decoration:none}
+.fold .open b{font-weight:680}
+.fold .open i{font-style:normal;font-weight:680;color:#5a18b8;text-decoration:underline;text-underline-offset:.2em}
+.fold .open:hover i{text-decoration-thickness:3px}
+.reg{display:flex;flex-wrap:wrap;gap:22px 4vw;margin:0 0 54px}
+.reg dt{font-size:15px;color:#5b4d78}
+.reg dd{margin:2px 0 0;font-size:clamp(1.3rem,1.9vw,1.9rem);font-weight:720;font-stretch:88%;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+/* recognition */
+.vou{background:#14306b;color:#f3f6ff}
+.letters{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;margin-top:clamp(40px,8vh,80px);align-items:start}
+.letters.n1{grid-template-columns:minmax(0,560px)}
+.letters.n2{grid-template-columns:repeat(2,minmax(0,560px))}
+.letters a{text-decoration:none;display:block}
+.letters img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 0;border-radius:4px;margin-bottom:26px;background:#fff;box-shadow:0 30px 60px -28px rgba(0,8,40,.9);transition:transform .7s var(--out)}
+.letters a:hover img{transform:translateY(-10px)}
+.letters h3+p{margin-top:10px;color:#c3d1f7}
+.letters p+p{margin-top:10px}
+.letters .go{margin-top:16px}
+.news{display:grid;grid-template-columns:1fr 3fr;gap:4vw;margin-top:clamp(50px,9vh,100px)}
+.news h3{color:#ffb27a}
+.news ul{list-style:none;padding:0}
+.news li{display:grid;grid-template-columns:9.5em 1fr;gap:18px;padding:14px 0;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.news p{max-width:40em}
 .fold input{appearance:none;width:24px;height:24px;margin:0;border-radius:50%;border:2.5px solid #5a18b8;transition:box-shadow .35s var(--out);cursor:pointer}
 .fold input:checked{box-shadow:inset 0 0 0 12px #5a18b8}
 .fold label:hover input:not(:checked){box-shadow:inset 0 0 0 5px #5a18b8}
@@ -147,8 +169,8 @@ header i{font-style:normal}
 .close{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:.2em;margin-top:22px;cursor:pointer;align-self:start}
 @media(max-width:900px){&{--pad:20px}
 header{padding:14px var(--pad)}
-header nav{display:none}
-header .who{margin-left:auto}
+header nav a:not(.keep){display:none}
+header .who{display:none}
 .who i{display:none}
 .sc{min-height:165vh}
 .sc>div{width:auto;justify-content:flex-start;padding-top:86px}
@@ -166,6 +188,9 @@ header .who{margin-left:auto}
 .fan img:nth-child(3){left:36%}
 .duo,.goals{grid-template-columns:1fr}
 .goals{gap:28px}
+.letters,.letters.n1,.letters.n2,.news{grid-template-columns:1fr;gap:44px}
+.news{gap:14px}
+.news li{grid-template-columns:1fr;gap:2px}
 .rings{grid-template-columns:1fr;gap:20px}
 .rings article{width:min(100%,350px);justify-self:center}
 .rings article:nth-child(odd){justify-self:start}
@@ -184,8 +209,8 @@ header .who{margin-left:auto}
 .duo figure{padding-top:34px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.go,.mail,.open{text-decoration:underline;text-decoration-thickness:1px}
-.go:hover,.mail:hover,.open:hover{text-decoration-thickness:3px}
+.go,.mail{text-decoration:underline;text-decoration-thickness:1px}
+.go:hover,.mail:hover{text-decoration-thickness:3px}
 .test{position:fixed;z-index:10;right:0;bottom:0;background:#fff;color:#1c1007;padding:9px 16px;font-size:15px;font-weight:650}
 .mark{position:fixed;z-index:8;inset:-20% -10%;pointer-events:none;overflow:hidden;transform:rotate(-24deg);display:grid;align-content:space-around;font-size:14px;color:rgba(128,128,128,.17)}
 .mark span{white-space:nowrap}

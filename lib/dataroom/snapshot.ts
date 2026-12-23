@@ -7,15 +7,20 @@
  *
  * Where the snapshot comes from (first match wins):
  *   DATAROOM_SNAPSHOT_URL (+ optional DATAROOM_SNAPSHOT_TOKEN, sent as a Bearer token)
- *     e.g. a private GitHub raw URL or a private storage object
+ *     e.g. a private GitHub raw URL or a private storage object.
+ *     Papers sit next to it, in a folder called files/ (see readPaper below).
  *   DATAROOM_SNAPSHOT_JSON  the whole snapshot pasted as one env value
+ *   DATAROOM_LOCAL_DIR   development only: a folder with content.json and files/
  *   otherwise            SAMPLE below (public facts only), shown with a
  *                        "sample" status so nobody mistakes it for approved.
  *
  * This repo is PUBLIC: keep confidential figures, the raise and the use of
  * funds in the private snapshot, never in this file.
  */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { readEnv } from "../admin/config.ts";
+import { FILE_NAME, paperKey } from "./papers.ts";
 
 export type Figure = {
   key?: "schools" | "students" | "teachers"; // drives the dots; all three are required
@@ -41,9 +46,29 @@ export type ProductCard = {
 
 export type Milestone = { when: string; title: string; detail: string; state: "done" | "now" | "next" };
 
-/** The data room index. `url` should be a view-only link (e.g. a restricted Drive file). */
-export type DocItem = { title: string; note?: string; status: "available" | "on-request" | "preparing"; url?: string };
+/**
+ * One paper in the data room index. An available paper has a `file` in the
+ * private files/ folder (preferred: it opens only through a valid link) or an
+ * outside `url`.
+ */
+export type DocItem = {
+  title: string;
+  note?: string;
+  status: "available" | "on-request" | "preparing";
+  file?: string; // e.g. "cac-certificate.pdf"
+  preview?: string; // picture of the first page, for featured papers
+  url?: string;
+  access?: "everyone" | "locked"; // locked when left out
+  issuer?: string;
+  date?: string; // when it was issued
+  expires?: string;
+  featured?: boolean; // gets its own place on the page
+};
 export type DocFolder = { folder: string; items: DocItem[] };
+
+/** Registration details, e.g. RC number and TIN. Locked unless access is "everyone". */
+export type CompanyFact = { label: string; value: string; access?: "everyone" | "locked" };
+export type Update = { date: string; title: string; text: string };
 
 export type Snapshot = {
   status: "approved" | "sample";
@@ -57,6 +82,8 @@ export type Snapshot = {
   milestones: Milestone[];
   team: { name: string; role: string; bio: string; image?: string }[];
   documents?: DocFolder[];
+  company?: CompanyFact[];
+  updates?: Update[];
   ask: {
     headline: string;
     amount?: string; // e.g. "$250,000 pre-seed"; omit to show "shared on the call"
@@ -266,6 +293,8 @@ const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0
 const isArr = Array.isArray;
 
 const isHttps = (v: unknown) => v === undefined || (typeof v === "string" && /^https:\/\//.test(v));
+const isDay = (v: unknown) => v === undefined || (typeof v === "string" && /^\d{4}(-\d{2}){0,2}$/.test(v) && Number.isFinite(Date.parse(v)));
+const isAccess = (v: unknown) => v === undefined || v === "everyone" || v === "locked";
 const STAGES = ["Live", "Launching", "Building", "Roadmap"];
 const DOC_STATES = ["available", "on-request", "preparing"];
 
@@ -300,7 +329,23 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
     if (!isArr(s.documents) || s.documents.some((f) => !isStr(f?.folder) || !isArr(f?.items))) return no("documents must be folders with items");
     if (s.documents.some((f) => f.items.some((d) => !isStr(d?.title) || !DOC_STATES.includes(d?.status) || !isHttps(d?.url))))
       return no("documents need a title, a known status and https links");
+    const seen = new Set<string>();
+    for (const d of s.documents.flatMap((f) => f.items)) {
+      if (!isAccess(d.access)) return no(`"${d.title}": access is "everyone" or "locked"`);
+      if (!isDay(d.date) || !isDay(d.expires)) return no(`"${d.title}": dates look like 2026, 2026-12 or 2026-12-24`);
+      if (d.status === "available" && !d.file && !d.url) return no(`"${d.title}" is marked available but has no file`);
+      for (const file of [d.file, d.preview]) {
+        if (file === undefined) continue;
+        if (typeof file !== "string" || !FILE_NAME.test(file)) return no(`"${d.title}": file names use small letters, numbers and dashes, ending in .pdf, .jpg or .png`);
+        if (seen.has(paperKey(file))) return no(`two files are called "${paperKey(file)}"`);
+        seen.add(paperKey(file));
+      }
+    }
   }
+  if (s.company !== undefined && (!isArr(s.company) || s.company.some((c) => !isStr(c?.label) || !isStr(c?.value) || !isAccess(c?.access))))
+    return no("company needs label and value pairs");
+  if (s.updates !== undefined && (!isArr(s.updates) || s.updates.some((u) => !isStr(u?.date) || !isDay(u.date) || !isStr(u?.title) || !isStr(u?.text))))
+    return no("updates need a date, a title and text");
   if (!isStr(s.ask?.headline) || !isArr(s.ask?.useOfFunds) || !s.ask.useOfFunds.length || s.ask.useOfFunds.some((u) => !isStr(u?.label) || !Number.isFinite(u?.pct) || u.pct <= 0))
     return no("ask needs headline and useOfFunds");
   if (Math.round(s.ask.useOfFunds.reduce((t, u) => t + u.pct, 0)) !== 100) return no("useOfFunds must add up to 100");
@@ -316,25 +361,71 @@ export function mayShow(s: Snapshot, testLink = false): boolean {
   return s.status === "approved" || testLink || process.env.NODE_ENV !== "production";
 }
 
-export type SnapshotResult = { snapshot: Snapshot; source: "url" | "env" | "sample"; error?: string };
+export type SnapshotResult = { snapshot: Snapshot; source: "url" | "env" | "local" | "sample"; error?: string };
+
+/** Never set on the live site, where only the approved sources count. */
+const localDir = () => (process.env.NODE_ENV === "production" ? "" : readEnv("DATAROOM_LOCAL_DIR"));
+const authHeader = (): Record<string, string> => {
+  const token = readEnv("DATAROOM_SNAPSHOT_TOKEN");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+/**
+ * The last approved snapshot this server read. Used for up to a day when the
+ * source can't be reached, never when it answers "gone" or sends a bad snapshot:
+ * removing the snapshot must take it away from investors.
+ */
+let lastGood: { snapshot: Snapshot; at: number } | undefined;
+class Unreachable extends Error {}
+
+/** Reads one paper from beside the snapshot. The caller has already checked who is asking. */
+export async function readPaper(file: string): Promise<BodyInit | null> {
+  if (!FILE_NAME.test(file)) return null;
+  const dir = localDir();
+  if (dir) return readFile(join(dir, "files", file)).then((b) => new Uint8Array(b), () => null);
+  const url = readEnv("DATAROOM_SNAPSHOT_URL");
+  if (!url) return null;
+  const res = await fetch(new URL(`files/${file}`, url), { headers: authHeader(), cache: "no-store", signal: AbortSignal.timeout(25000) }).catch(() => null);
+  return res?.ok ? res.body : null;
+}
 
 export async function loadSnapshot(): Promise<SnapshotResult> {
   const url = readEnv("DATAROOM_SNAPSHOT_URL");
   const inline = readEnv("DATAROOM_SNAPSHOT_JSON");
+  const dir = localDir();
+
+  if (dir) {
+    try {
+      const raw = JSON.parse(await readFile(join(dir, "content.json"), "utf8")) as Snapshot;
+      const v = validateSnapshot({ ...raw, approvedBy: raw.approvedBy || "nobody yet" });
+      if (!v.ok) throw new Error(v.error);
+      // An unsigned draft can be previewed here, and still says "test copy".
+      return { snapshot: { ...v.snapshot, approvedBy: raw.approvedBy, status: raw.approvedBy ? "approved" : "sample" }, source: "local" };
+    } catch (e) {
+      return { snapshot: SAMPLE, source: "sample", error: `DATAROOM_LOCAL_DIR: ${(e as Error).message}` };
+    }
+  }
 
   if (url) {
     try {
-      const token = readEnv("DATAROOM_SNAPSHOT_TOKEN");
       const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" },
+        headers: { ...authHeader(), Accept: "application/json" },
         next: { revalidate: 300 },
         signal: AbortSignal.timeout(8000),
+      }).catch((e: Error) => {
+        throw new Unreachable(e.message);
       });
+      if (res.status >= 500) throw new Unreachable(`HTTP ${res.status}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const v = validateSnapshot(await res.json());
-      if (v.ok) return { snapshot: v.snapshot, source: "url" };
+      if (v.ok) {
+        lastGood = { snapshot: v.snapshot, at: Date.now() };
+        return { snapshot: v.snapshot, source: "url" };
+      }
       return { snapshot: SAMPLE, source: "sample", error: `Snapshot at DATAROOM_SNAPSHOT_URL is invalid: ${v.error}` };
     } catch (e) {
+      if (e instanceof Unreachable && lastGood && Date.now() - lastGood.at < 24 * 3600_000)
+        return { snapshot: lastGood.snapshot, source: "url", error: `Couldn't reach DATAROOM_SNAPSHOT_URL (${e.message}). Showing the last approved copy` };
       return { snapshot: SAMPLE, source: "sample", error: `Couldn't fetch DATAROOM_SNAPSHOT_URL (${(e as Error).message})` };
     }
   }

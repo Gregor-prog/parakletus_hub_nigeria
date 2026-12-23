@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { currentInvite } from "@/lib/dataroom/dal";
+import { companyFacts, featuredPapers, paperFolders } from "@/lib/dataroom/papers";
 import { loadSnapshot, mayShow, type Figure, type ProductCard, type Snapshot } from "@/lib/dataroom/snapshot";
 import { CloseButton } from "./_components/close-button";
 import { Countdown } from "./_components/countdown";
@@ -27,6 +28,7 @@ const STAGE = { Live: "Live", Launching: "Launching", Building: "Building", Road
 const WHEN = { done: "", now: ", under way", next: ", planned" };
 
 function month(s: string): string {
+  if (s.length === 4) return s;
   const t = Date.parse(s.length === 7 ? `${s}-01` : s);
   return Number.isFinite(t) ? MONTH.format(new Date(t)) : s;
 }
@@ -92,7 +94,7 @@ export default async function DataRoomBriefing() {
   return <Briefing s={s} invite={invite} students={students} schools={schools} teachers={teachers} />;
 }
 
-function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; invite: { n: string; o: string; exp: number }; students: Figure; schools: Figure; teachers: Figure }) {
+function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; invite: { n: string; o: string; exp: number; p?: 1 }; students: Figure; schools: Figure; teachers: Figure }) {
   const live = s.products.filter((p) => p.stage === "Live").sort((a, b) => Number(b.slug === "paralearn") - Number(a.slug === "paralearn"));
   const soon = s.products.filter((p) => p.stage !== "Live");
   const lead = live.find((p) => p.slug === "paralearn");
@@ -103,8 +105,12 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
   const inSchools = `${words(schools.value)} ${plural(schools.value, "school")}`;
   const image = s.team.find((t) => t.name === s.contact.name)?.image;
   const mark = `${invite.n}${invite.o ? `, ${invite.o}` : ""}. Confidential. Valid to ${STAMP.format(new Date(invite.exp * 1000))} WAT`;
+  const full = invite.p === 1;
+  const vouched = featuredPapers(s, full);
+  const updates = [...(s.updates ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   const nav = [
     ["work", "Products"],
+    ...(vouched.length ? [["vouched", "Recognition"]] : []),
     ["why", "Why"],
     ["road", "Progress"],
     ["people", "People"],
@@ -127,7 +133,7 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
         <span>Parakletus Hub Nigeria</span>
         <nav aria-label="Sections">
           {nav.map(([id, label]) => (
-            <a key={id} href={`#${id}`}>
+            <a key={id} href={`#${id}`} className={id === "docs" ? "keep" : undefined}>
               {label}
             </a>
           ))}
@@ -314,6 +320,25 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
           </section>
         )}
 
+        {vouched.length > 0 && (
+          <section className="ch vou" id="vouched" data-b="#14306b" data-f="#f3f6ff">
+            <h2>Recognition so far.</h2>
+            <div className={`letters n${Math.min(vouched.length, 3)}`}>
+              {vouched.map((d) => (
+                <a key={d.title} href={d.open} target="_blank" rel="noopener noreferrer">
+                  {d.preview && <img src={d.preview} alt="" />}
+                  <h3>
+                    <Tone text={d.title} />
+                  </h3>
+                  <p>{[d.issuer, d.date && month(d.date)].filter(Boolean).join(", ")}</p>
+                  {d.note && <p>{d.note}</p>}
+                  <span className="go">Read it</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="ch why" id="why" data-b="#fff3e3" data-f="#1c1007">
           <div>
             <h2>{s.motivation.title}</h2>
@@ -353,6 +378,24 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
               </li>
             ))}
           </ol>
+          {updates.length > 0 && (
+            <div className="news">
+              <h3>Latest</h3>
+              <ul>
+                {updates.map((u) => (
+                  <li key={u.date + u.title}>
+                    <span>{month(u.date)}</span>
+                    <p>
+                      <b>
+                        <Tone text={u.title} />
+                      </b>{" "}
+                      <Tone text={u.text} />
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="goals">
             {s.direction.goals.map((g) => (
               <div key={g.horizon}>
@@ -382,7 +425,7 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
 
         {s.documents && s.documents.length > 0 && (
           <section className="ch docs" id="docs" data-b="#f6f3ff" data-f="#1d1233">
-            <DocPicker folders={s.documents} email={s.contact.email} />
+            <DocPicker folders={paperFolders(s, full)} facts={companyFacts(s, full)} email={s.contact.email} />
           </section>
         )}
 

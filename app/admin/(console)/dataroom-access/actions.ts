@@ -8,7 +8,7 @@ import { loadSnapshot, mayShow } from "@/lib/dataroom/snapshot";
 export type CreateLinkState =
   | undefined
   | { ok: false; error: string }
-  | { ok: true; link: string; id: string; name: string; org: string; exp: number };
+  | { ok: true; link: string; id: string; name: string; org: string; exp: number; papers: boolean };
 
 function dataRoomBaseUrl(): string {
   const configured = readEnv("DATAROOM_PUBLIC_URL");
@@ -28,14 +28,15 @@ export async function createInviteLink(_prev: CreateLinkState, form: FormData): 
 
   if (!mayShow((await loadSnapshot()).snapshot, test)) return { ok: false, error: "Load a signed-off report first, or make a test link to check the page yourself." };
 
-  const made = createInvite(name, org, hours, undefined, test);
+  const papers = form.get("papers") === "1";
+  const made = createInvite(name, org, hours, undefined, test, papers);
   if (!made) {
     return {
       ok: false,
       error: "Investor links aren't configured. Set DATAROOM_INVITE_SECRET (32+ characters) in the environment and redeploy.",
     };
   }
-  console.info(JSON.stringify({ event: "dataroom.invite.created", test, at: new Date().toISOString(), by: issuer.user, id: made.invite.id, org: made.invite.o, exp: made.invite.exp }));
+  console.info(JSON.stringify({ event: "dataroom.invite.created", test, papers, at: new Date().toISOString(), by: issuer.user, id: made.invite.id, org: made.invite.o, exp: made.invite.exp }));
   return {
     ok: true,
     link: `${dataRoomBaseUrl()}/enter#${made.token}`,
@@ -43,5 +44,6 @@ export async function createInviteLink(_prev: CreateLinkState, form: FormData): 
     name: made.invite.n,
     org: made.invite.o,
     exp: made.invite.exp,
+    papers,
   };
 }

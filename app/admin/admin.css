@@ -1016,3 +1016,6 @@ a.nxr-chip:hover, .nxr-chip.is-active { border-color: var(--c-grove-mid); }
 .nxr-tally b { font-family: var(--f-display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .nxr-path ol { grid-template-columns: 1fr; } .nxr-path li + li { border-left: 0; border-top: 1px solid var(--c-line-2); } }
 @media (prefers-reduced-motion: reduce) { .nxa__result { animation: none; } }
+.nxa__papers { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.nxa__papers input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--c-ink); }
+.nxa__papers .muted { display: block; }
