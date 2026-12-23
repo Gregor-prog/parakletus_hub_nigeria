@@ -1,7 +1,8 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { cleanLabel, createInvite, verifyInvite } from "./invite.ts";
-import { SAMPLE, mayShow, validateSnapshot } from "./snapshot.ts";
+import { companyFacts, featuredPapers, findPaper, paperFolders, paperStates } from "./papers.ts";
+import { SAMPLE, loadSnapshot, mayShow, validateSnapshot, type Snapshot } from "./snapshot.ts";
 
 const T0 = 1_800_000_000;
 beforeEach(() => {
@@ -91,4 +92,75 @@ test("the dots need whole counts of schools, students and teachers", () => {
   const without = (key: string) => ({ ...good, figures: good.figures.filter((f) => f.key !== key) });
   for (const key of ["schools", "students", "teachers"]) assert.equal(validateSnapshot(without(key)).ok, false);
   for (const value of [0, 1.5, 90_000]) assert.equal(validateSnapshot({ ...good, figures: good.figures.map((f) => (f.key === "students" ? { ...f, value } : f)) }).ok, false);
+});
+
+const PAPERS: Snapshot = {
+  ...SAMPLE,
+  approvedBy: "CEO",
+  company: [{ label: "RC number", value: "RC 1", access: "everyone" }, { label: "TIN", value: "secret-tin" }],
+  documents: [
+    {
+      folder: "Company",
+      items: [
+        { title: "Letter", status: "available", file: "letter.pdf", preview: "letter-page.jpg", access: "everyone", featured: true },
+        { title: "CAC", status: "available", file: "cac.pdf", featured: true },
+        { title: "Later", status: "preparing", file: "later.pdf", access: "everyone" },
+      ],
+    },
+  ],
+};
+
+test("a locked paper opens only for a link that may open company papers", () => {
+  assert.equal(validateSnapshot(PAPERS).ok, true);
+  assert.equal(findPaper(PAPERS, "letter", false)?.file, "letter.pdf");
+  assert.equal(findPaper(PAPERS, "letter-page", false)?.file, "letter-page.jpg");
+  assert.equal(findPaper(PAPERS, "cac", false), null);
+  assert.equal(findPaper(PAPERS, "cac", true)?.file, "cac.pdf");
+  for (const key of ["later", "cac.pdf", "../content", ""]) assert.equal(findPaper(PAPERS, key, true), null);
+});
+
+test("the page never receives what a link can't open", () => {
+  const sent = JSON.stringify([paperFolders(PAPERS, false), companyFacts(PAPERS, false), featuredPapers(PAPERS, false)]);
+  assert.ok(!sent.includes("secret-tin") && !sent.includes("/papers/cac"));
+  assert.equal(featuredPapers(PAPERS, false).length, 1);
+  assert.equal(companyFacts(PAPERS, true)[1].value, "secret-tin");
+});
+
+test("only links made for it carry the company papers permission", () => {
+  assert.equal(createInvite("Ada", "Fund", 24, T0)!.invite.p, undefined);
+  const check = verifyInvite(createInvite("Ada", "Fund", 24, T0, false, true)!.token, T0);
+  assert.ok(check.ok && check.invite.p === 1);
+});
+
+test("unsafe or unclear paper entries are refused", () => {
+  const withItem = (d: object) => validateSnapshot({ ...PAPERS, documents: [{ folder: "X", items: [{ title: "A", status: "available", ...d }] }] }).ok;
+  assert.equal(withItem({ file: "a.pdf" }), true);
+  for (const bad of [{}, { file: "../a.pdf" }, { file: "a/b.pdf" }, { file: "A.pdf" }, { file: "a.html" }, { file: "a.pdf", access: "public" }, { file: "a.pdf", preview: "a.jpg" }, { file: "a.pdf", expires: "soon" }]) assert.equal(withItem(bad), false, JSON.stringify(bad));
+});
+
+test("expired papers are flagged", () => {
+  const at = (expires: string) => paperStates({ ...PAPERS, documents: [{ folder: "X", items: [{ title: "A", status: "available", file: "a.pdf", expires }] }] }, "2026-12-24")[0].problem;
+  assert.deepEqual([at("2026-12-01"), at("2026"), at("2027-01-10"), at("2028")], ["Expired", "Expires within 30 days", "Expires within 30 days", undefined]);
+});
+
+test("an outage keeps the last approved copy; a removed snapshot does not", async () => {
+  const real = globalThis.fetch;
+  process.env.DATAROOM_SNAPSHOT_URL = "https://store.test/content.json";
+  const answer = (f: () => Promise<Response>) => ((globalThis.fetch as unknown) = f);
+  try {
+    answer(async () => Response.json(PAPERS));
+    assert.equal((await loadSnapshot()).snapshot.status, "approved");
+    for (const down of [async () => new Response("", { status: 503 }), async () => Promise.reject(new Error("offline"))]) {
+      answer(down);
+      const r = await loadSnapshot();
+      assert.ok(r.snapshot.status === "approved" && r.error);
+    }
+    for (const gone of [async () => new Response("", { status: 404 }), async () => Response.json({ ...PAPERS, approvedBy: "" })]) {
+      answer(gone);
+      assert.equal((await loadSnapshot()).snapshot.status, "sample");
+    }
+  } finally {
+    globalThis.fetch = real;
+    delete process.env.DATAROOM_SNAPSHOT_URL;
+  }
 });
