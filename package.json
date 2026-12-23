@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "eslint",
-    "admin:credentials": "node scripts/admin-credentials.mjs"
+    "admin:credentials": "node scripts/admin-credentials.mjs",
+    "test": "node --test lib/nexus/rules.test.ts lib/dataroom/dataroom.test.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.2",

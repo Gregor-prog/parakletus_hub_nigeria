@@ -39,7 +39,9 @@ export function WatClock() {
 
 type NavProduct = Pick<Product, "slug" | "name" | "code" | "status">;
 
-export function SideNav({ products, onNavigate }: { products: NavProduct[]; onNavigate?: () => void }) {
+export type NavGrants = { nexus: boolean; dataRoom: boolean };
+
+export function SideNav({ products, grants, onNavigate }: { products: NavProduct[]; grants?: NavGrants; onNavigate?: () => void }) {
   const path = useAdminPath();
   const item = (href: string, label: string, extra?: React.ReactNode) => {
     const active = href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
@@ -69,11 +71,20 @@ export function SideNav({ products, onNavigate }: { products: NavProduct[]; onNa
           ),
         )}
       </ul>
+      {(grants?.nexus || grants?.dataRoom) && (
+        <>
+          <p className="side__heading">Company</p>
+          <ul>
+            {grants.nexus && item("/nexus", "Nexus")}
+            {grants.dataRoom && item("/dataroom-access", "Data Room access")}
+          </ul>
+        </>
+      )}
     </nav>
   );
 }
 
-export function MobileNav({ products, children }: { products: NavProduct[]; children?: React.ReactNode }) {
+export function MobileNav({ products, grants, children }: { products: NavProduct[]; grants?: NavGrants; children?: React.ReactNode }) {
   // Closes itself via SideNav's onNavigate when a link is followed.
   const [open, setOpen] = useState(false);
   return (
@@ -90,7 +101,7 @@ export function MobileNav({ products, children }: { products: NavProduct[]; chil
       </button>
       {open && (
         <div className="adm-drawer">
-          <SideNav products={products} onNavigate={() => setOpen(false)} />
+          <SideNav products={products} grants={grants} onNavigate={() => setOpen(false)} />
           {children}
         </div>
       )}
