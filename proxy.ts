@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/admin/session";
+import { DATAROOM_COOKIE, verifyInvite } from "@/lib/dataroom/invite";
 
 /**
  * Host-based routing (Next 16 "proxy", formerly middleware; runs on Node).
@@ -8,8 +9,12 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/admin/session";
  *   gsi.<domain>    →  /gsi
  *   admin.<domain>  →  /admin/*   (signed-in only, except /login)
  *   <domain>/admin  →  404        (the console only exists on its subdomain)
+ *   dataroom.<domain> → /dataroom/* (investor data room; a valid invite cookie
+ *                                  is required except on /enter)
+ *   <domain>/dataroom → 404
  *
- * Locally: http://gsi.localhost:3002 and http://admin.localhost:3002
+ * Locally: http://gsi.localhost:3002, http://admin.localhost:3002 and
+ * http://dataroom.localhost:3002
  */
 
 // Public files (logos, favicon) are served as-is on every host.
@@ -35,6 +40,40 @@ function withAdminHeaders(res: NextResponse): NextResponse {
 
 function isAdminPath(pathname: string) {
   return pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/api/admin");
+}
+
+function isDataRoomPath(pathname: string) {
+  return pathname === "/dataroom" || pathname.startsWith("/dataroom/");
+}
+
+/** dataroom.<domain>: only /enter is open; everything else needs a valid, unrevoked invite. */
+function dataRoomHost(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl;
+  if (PUBLIC_FILE.test(pathname) && !pathname.startsWith("/api/")) return NextResponse.next();
+  if (pathname.startsWith("/api/")) return withAdminHeaders(new NextResponse(null, { status: 404 }));
+
+  // Keep URLs clean: /dataroom/x → /x
+  if (isDataRoomPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice("/dataroom".length) || "/";
+    return NextResponse.redirect(url);
+  }
+
+  const url = request.nextUrl.clone();
+  if (pathname === "/enter") {
+    url.pathname = "/dataroom/enter";
+    return withAdminHeaders(NextResponse.rewrite(url));
+  }
+
+  const check = verifyInvite(request.cookies.get(DATAROOM_COOKIE)?.value);
+  if (!check.ok) {
+    url.pathname = "/dataroom/ended";
+    url.search = check.reason === "missing" ? "" : `?r=${check.reason}`;
+    return withAdminHeaders(NextResponse.rewrite(url, { status: 401 }));
+  }
+
+  url.pathname = pathname === "/" ? "/dataroom" : `/dataroom${pathname}`;
+  return withAdminHeaders(NextResponse.rewrite(url));
 }
 
 export function proxy(request: NextRequest) {
@@ -80,8 +119,11 @@ export function proxy(request: NextRequest) {
     return withAdminHeaders(NextResponse.rewrite(url));
   }
 
-  // ── every other host: the console does not exist here ────────────
-  if (isAdminPath(pathname)) {
+  // ── dataroom.<domain> ───────────────────────────────────────────
+  if (host.startsWith("dataroom.")) return dataRoomHost(request);
+
+  // ── every other host: the console and data room do not exist here ─
+  if (isAdminPath(pathname) || isDataRoomPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/__not-found";
     return NextResponse.rewrite(url, { status: 404 });

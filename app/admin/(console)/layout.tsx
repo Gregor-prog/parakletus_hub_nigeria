@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/admin/dal";
 import { PRODUCTS } from "@/lib/admin/products";
+import { nexusAccess } from "@/lib/nexus/access";
 import { logout } from "../actions";
 import { MobileNav, SideNav, WatClock } from "../_components/client";
 
 export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
+  const access = await nexusAccess();
+  const grants = { nexus: !!access, dataRoom: access?.role === "executive" };
   const nav = PRODUCTS.map(({ slug, name, code, status }) => ({ slug, name, code, status }));
 
   return (
@@ -22,7 +25,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
             </span>
           </span>
         </Link>
-        <SideNav products={nav} />
+        <SideNav products={nav} grants={grants} />
         <div className="side__foot">
           <div className="side__user">
             <span className="side__avatar" aria-hidden="true">
@@ -40,7 +43,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
 
       <div className="shell__main">
         <header className="topbar">
-          <MobileNav products={nav}>
+          <MobileNav products={nav} grants={grants}>
             <form action={logout} className="adm-drawer__foot">
               <span className="side__user-name">{session.sub}</span>
               <button type="submit" className="side__signout">Sign out</button>

@@ -52,6 +52,8 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
 }
 
 export async function logout() {
-  (await cookies()).delete({ name: SESSION_COOKIE, path: "/" });
+  // Browsers ignore changes to a __Host- cookie that lack Secure, so expire it
+  // with the same attributes it was set with.
+  (await cookies()).set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
   redirect("/login");
 }
