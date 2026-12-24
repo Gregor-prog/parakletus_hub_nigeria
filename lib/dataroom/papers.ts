@@ -19,6 +19,8 @@ export const paperKey = (file: string) => file.replace(/\.[a-z]+$/, "");
 const href = (file: string) => `/papers/${paperKey(file)}`;
 
 const canOpen = (d: { access?: string }, full: boolean) => full || d.access === "everyone";
+/** Where a team member's picture is: a private photo opens for every valid link. */
+export const portrait = (t: Snapshot["team"][number]) => (t.photo ? href(t.photo) : t.image);
 const items = (s: Snapshot) => (s.documents ?? []).flatMap((f) => f.items);
 
 export type PaperView = { title: string; note?: string; issuer?: string; date?: string; expires?: string; open?: string; preview?: string; locked: boolean; preparing: boolean };
@@ -54,6 +56,7 @@ export const companyFacts = (s: Snapshot, full: boolean) =>
 
 /** The file behind an address, or null when it doesn't exist or this visitor may not open it. */
 export function findPaper(s: Snapshot, key: string, full: boolean): { file: string; title: string } | null {
+  for (const t of s.team) if (t.photo && paperKey(t.photo) === key) return { file: t.photo, title: t.name };
   for (const d of items(s)) {
     if (d.status !== "available" || !canOpen(d, full)) continue;
     for (const file of [d.file, d.preview]) if (file && paperKey(file) === key) return { file, title: d.title };

@@ -8,7 +8,7 @@ export type DotStory = {
   students: number;
   teachers: number;
   products: { name: string; live: boolean }[];
-  funds: { label: string; pct: number }[];
+  funds: { label: string; pct: number; tag: string }[]; // tag is what stands at the end of the row
 };
 
 /** Worked example on the page: ten subjects, three scores in each. */
@@ -200,7 +200,7 @@ function start(root: HTMLElement, cv: HTMLCanvasElement, story: DotStory): () =>
         story.funds.forEach((f, k) => {
           const size = m ? 16 : Math.max(20, H * 0.029);
           text(f.label, X, fy[k] + line * 0.68, size, "left", `rgba(28,16,7,${a})`);
-          text(`${f.pct}%`, X + perRow * cell, fy[k] + line * 0.68, size, "right", `rgba(28,16,7,${a})`);
+          text(f.tag, X + perRow * cell, fy[k] + line * 0.68, size, "right", `rgba(28,16,7,${a})`);
         }),
     };
     tops = scenes.map((s) => s.offsetTop);

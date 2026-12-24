@@ -175,3 +175,16 @@ test("sales figures must be whole counts, and income must say what it covers", (
   assert.ok(!ok({ income: { ...income, note: undefined } }));
   assert.ok(!ok({ income: { ...income, lines: [{ label: "Example", amount: 100 }] } }));
 });
+
+test("a private team photo opens for any valid link, and the round's amounts are checked", () => {
+  const team = [{ ...SAMPLE.team[0], image: undefined, photo: "someone.jpg" }];
+  const s = { ...SAMPLE, team } as Snapshot;
+  assert.equal(findPaper(s, "someone", false)?.file, "someone.jpg");
+  const ok = (over: object) => validateSnapshot({ ...SAMPLE, approvedBy: "CEO", ...over }).ok;
+  assert.ok(ok({ team }));
+  assert.ok(!ok({ team: [{ ...team[0], photo: "../secret.jpg" }] }));
+  const half = { label: "A", pct: 50, amount: 5 };
+  assert.ok(ok({ ask: { ...SAMPLE.ask, useOfFunds: [half, half], part: { title: "Inside A", lines: [{ label: "x", amount: 5 }] } } }));
+  assert.ok(!ok({ ask: { ...SAMPLE.ask, useOfFunds: [half, { ...half, amount: -1 }] } }));
+  assert.ok(!ok({ ask: { ...SAMPLE.ask, part: { title: "Inside A", lines: [] } } }));
+});

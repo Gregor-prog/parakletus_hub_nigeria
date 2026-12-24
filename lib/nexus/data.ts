@@ -3,11 +3,11 @@
  * (CSV export URLs), last-known-good retention and freshness. Import only
  * from server code.
  *
- *   NEXUS_MILESTONES_CSV_URL  milestone register export (one approved register)
+ *   NEXUS_MILESTONES_CSV_URL  milestone register export; when empty, milestones.csv in the folder below
  *   NEXUS_FINANCE_CSV_URL     reconciled finance export
- *   NEXUS_REGISTER_URL        a private folder holding portfolio.csv, figures.csv and pipeline.csv
+ *   NEXUS_REGISTER_URL        a private folder holding portfolio.csv, figures.csv, pipeline.csv and milestones.csv
  *   NEXUS_SOURCE_TOKEN        optional Bearer token for all of them
- *   NEXUS_LOCAL_DIR           development only: the same three files in a folder
+ *   NEXUS_LOCAL_DIR           development only: the same files in a folder
  *
  * There is no sample data. A source that isn't set up reads "Not connected" and
  * shows nothing.
@@ -170,7 +170,7 @@ export async function loadRoom(): Promise<Room> {
   const own = (env: string) => [env, readEnv(env)] as const;
   const shared = (file: string) => ["NEXUS_REGISTER_URL", registerFile(file)] as const;
   const [ms, fin, port, figs, pipe] = await Promise.all([
-    load("milestones", ...own("NEXUS_MILESTONES_CSV_URL"), toMilestones),
+    load("milestones", ...(readEnv("NEXUS_MILESTONES_CSV_URL") ? own("NEXUS_MILESTONES_CSV_URL") : shared("milestones.csv")), toMilestones),
     load("finance", ...own("NEXUS_FINANCE_CSV_URL"), toFinance),
     load("portfolio", ...shared("portfolio.csv"), toInitiatives),
     load("figures", ...shared("figures.csv"), toFigures),

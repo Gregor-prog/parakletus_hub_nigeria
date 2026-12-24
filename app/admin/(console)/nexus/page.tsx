@@ -5,7 +5,7 @@ import { loadRoom } from "@/lib/nexus/data";
 import { brandName } from "@/lib/nexus/model";
 import { effectiveStatus, inPeriod, inScope, latestFigures, milestoneFlags, pipelineSummary, stageCounts, summarise, upcoming } from "@/lib/nexus/rules";
 import { PageHead } from "../../_components/ui";
-import { Banners, FilterBar, MoneyPath, NexusTabs, ReportedIncome, SourceStamp, fmtDay, isOff, qs, readFilters, todayWAT, visibleSources } from "./_ui";
+import { Banners, FilterBar, MoneyPath, NexusTabs, ReportedIncome, SourceStamp, figureValue, fmtDay, isOff, qs, readFilters, todayWAT, visibleSources } from "./_ui";
 
 export const metadata: Metadata = { title: "Nexus" };
 export const dynamic = "force-dynamic";
@@ -52,6 +52,11 @@ export default async function NexusOverview({ searchParams }: { searchParams: Pr
         <section className="block">
           <h2 className="block-title">Money</h2>
           <ReportedIncome rows={figures} withoutIjsds={f.brand === "all" && !access.canRestricted} />
+          {latestFigures(figures.filter((x) => x.group === "target" && x.unit === "NGN")).map(({ now }) => (
+            <p key={now.id} className="nxr-line">
+              {now.label}: <b>{figureValue(now)}</b>. {now.basis}.
+            </p>
+          ))}
           {cashOff ? <p className="muted">Cash in the bank isn&rsquo;t shown yet: the finance export is not connected.</p> : <MoneyPath sum={sum} link={finLink} />}
         </section>
       )}
@@ -96,10 +101,10 @@ export default async function NexusOverview({ searchParams }: { searchParams: Pr
                 </Link>
               </li>
             ))}
-            {latestFigures(figures.filter((x) => x.group === "target")).map(({ now }) => (
+            {latestFigures(figures.filter((x) => x.group === "target" && x.unit === "schools")).map(({ now }) => (
               <li key={now.id}>
                 <span>
-                  Target: <b>{now.value}</b> {now.label.toLowerCase()}
+                  Target: <b>{now.value}</b> {now.label.charAt(0).toLowerCase() + now.label.slice(1)}
                 </span>
               </li>
             ))}

@@ -51,7 +51,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
     .sort((a, b) => (b.tier === "hot" ? 1 : 0) - (a.tier === "hot" ? 1 : 0) || (a.nextOn ?? "9999").localeCompare(b.nextOn ?? "9999") || a.name.localeCompare(b.name));
   const deals = all.filter((o) => o.kind === "deal");
   const partners = all.filter((o) => o.kind === "partner");
-  const target = latestFigures(inScope(room.figures, { brand: f.brand }, access.brands).filter((x) => x.group === "target"))[0]?.now;
+  const target = latestFigures(inScope(room.figures, { brand: f.brand }, access.brands).filter((x) => x.group === "target" && x.unit === "schools"))[0]?.now;
   const link = (status: string) => `/nexus/pipeline${qs({ brand: f.brand, status })}`;
   const shown = snapshot.status === "approved" ? snapshot.pipeline : undefined;
 

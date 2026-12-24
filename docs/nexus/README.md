@@ -49,7 +49,7 @@ A register nobody has edited for 7 days, or a finance file for 14, is marked sta
 
 ## The register: portfolio, figures and pipeline
 
-One private folder, `NEXUS_REGISTER_URL`, holds three files. Dates are `YYYY-MM-DD`; `updated_at` is a full time.
+One private folder, `NEXUS_REGISTER_URL`, holds these files. It can also hold `milestones.csv`, which is used when `NEXUS_MILESTONES_CSV_URL` is empty. Dates are `YYYY-MM-DD`; `updated_at` is a full time.
 A source that is not set up says "Not connected". There is no sample data in Nexus.
 
 **portfolio.csv**: `source_id, brand, name, status, owner, updated_at`, and optionally `target_market, revenue_model, link, roadmap, milestone, milestone_on, verification, evidence_url, note`
@@ -89,6 +89,9 @@ One canvas draws every student as a dot and rearranges them as the page scrolls 
 Scenes are the `[data-s]` sections in `page.tsx`, in the same order as the lists in `dots.tsx`.
 The counts come from the snapshot, so three figures need a `key`: `schools`, `students` and `teachers`.
 Report cards in `public/dataroom` are specimens with invented pupils. Never use a real one.
+
+A figure marked `"prefix": "about"` is shown as an estimate. A team member's `photo` can live in `files/` instead of this repository.
+`ask.useOfFunds` can carry naira amounts, and `ask.part` breaks down one share of the round.
 
 Two optional parts: `pipeline` (totals by stage, one circle per school) and `income` (each line says what it covers, and the page never adds them up).
 Neither may carry a school's name or a contact.

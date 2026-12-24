@@ -218,7 +218,7 @@ export function todayWAT(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 }
 
-/** True when this source has no real data, while others do. */
+/** True when this source isn't connected. */
 export const isOff = (sources: SourceEntry[], key: string) => sources.some((s) => s.key === key && s.mode === "off");
 
 const COUNT = new Intl.NumberFormat("en-NG");
