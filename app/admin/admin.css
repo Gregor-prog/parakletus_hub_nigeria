@@ -1019,3 +1019,35 @@ a.nxr-chip:hover, .nxr-chip.is-active { border-color: var(--c-grove-mid); }
 .nxa__papers { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .nxa__papers input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--c-ink); }
 .nxa__papers .muted { display: block; }
+
+/* Portfolio, reported figures and pipeline */
+.nxr-income { margin-bottom: 22px; }
+.nxr-income dl { margin: 0; }
+.nxr-income dl > div { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--c-line); }
+.nxr-income dt { font-weight: 600; font-size: 15px; }
+.nxr-income dt .muted { display: block; margin-top: 2px; max-width: 62ch; font-weight: 400; font-size: 13.5px; }
+.nxr-income dd { margin: 0; font-family: var(--f-display); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nxr-income .is-total { border-top: 2px solid var(--c-ink); }
+.nxr-income summary { margin-top: 4px; font-size: 13px; font-weight: 400; cursor: pointer; }
+.nxr-port article { padding: 22px 0; border-top: 1px solid var(--c-line-2); }
+.nxr-port header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 14px; }
+.nxr-port h2 { margin: 0; font-family: var(--f-display); font-size: 21px; font-weight: 600; }
+.nxr-port dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 28px; margin: 14px 0 0; }
+.nxr-port dt { font-size: 13px; color: var(--c-muted); }
+.nxr-port dd { margin: 2px 0 0; font-size: 14.5px; }
+.nxr-port p { margin: 12px 0 0; max-width: 75ch; font-size: 14px; }
+.nxr-port .nxr-gap { color: var(--c-ember-deep); }
+.nxr-chip--live { background: var(--ok-tint); border-color: transparent; color: var(--c-grove); }
+.nxr-chip--pilot, .nxr-chip--building, .nxr-chip--hot, .nxr-chip--negotiation { background: var(--c-grove-tint, #E6F3EC); border-color: transparent; }
+.nxr-chip--live-unchecked, .nxr-chip--unconfirmed, .nxr-chip--unproven, .nxr-chip--check { background: var(--warn-tint); border-color: transparent; color: var(--warn); }
+.nxr-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); border: 1px solid var(--c-line-2); border-radius: 12px; overflow: hidden; background: var(--c-card); }
+.nxr-stages li + li { border-left: 1px solid var(--c-line); }
+.nxr-stages a { display: block; height: 100%; padding: 14px 12px; font-size: 13px; }
+.nxr-stages a:hover, .nxr-stages a[aria-current] { background: var(--c-grove-tint, #E6F3EC); }
+.nxr-stages b { display: block; font-family: var(--f-display); font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nxr-stages .is-empty { color: var(--c-muted); }
+.nxr-line { margin: 14px 0; max-width: 80ch; font-size: 15px; }
+.nxr-list--deals li { justify-content: space-between; }
+.nxr-list--deals .muted { display: block; font-size: 13.5px; }
+.nxr-list--deals .nxr-chip { flex: none; }
+@media (max-width: 760px) { .nxr-stages { grid-template-columns: repeat(4, 1fr); } .nxr-stages li:nth-child(5) { border-left: 0; } .nxr-stages li:nth-child(n+5) { border-top: 1px solid var(--c-line); } .nxr-income dl > div { grid-template-columns: 1fr; gap: 4px; } }

@@ -111,6 +111,24 @@ header i{font-style:normal}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;margin-top:clamp(50px,9vh,100px)}
 .goals h3{color:#ffb27a;margin-bottom:12px}
 /* people */
+.sales{background:#ffd9c7;color:#2a0f06}
+.sales .big{margin-top:20px}
+.groups{list-style:none;padding:0;margin:clamp(34px,6vh,64px) 0 0;display:flex;flex-wrap:wrap;gap:clamp(28px,4vw,60px);align-items:flex-end}
+.groups li{max-width:min(100%,21em);font-size:clamp(1rem,1.25vw,1.2rem);line-height:1.3}
+.groups div{display:grid;grid-template-columns:repeat(7,clamp(16px,2vw,30px));gap:clamp(5px,.55vw,9px);margin-bottom:18px}
+.groups i{aspect-ratio:1;border-radius:50%;border:2.5px solid #9b3413;transition:transform .7s var(--out);transition-delay:calc(var(--i)*14ms)}
+.groups .strong i{background:#9b3413}
+.groups .soft i{border-style:dashed}
+&.ready .sales:not(.in) .groups i{transform:scale(0)}
+.groups b{display:block;font-size:clamp(2.2rem,4vw,4.2rem);font-weight:750;font-stretch:86%;letter-spacing:-.03em;line-height:.95}
+.sales .lead{margin-top:clamp(28px,5vh,50px);max-width:36em}
+.earned{margin-top:clamp(50px,9vh,100px)}
+.earned dl{margin:20px 0 14px}
+.earned dl div{display:grid;grid-template-columns:1fr auto;gap:24px;padding:16px 0;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent);align-items:baseline}
+.earned dt{font-weight:680;font-size:clamp(1.05rem,1.4vw,1.35rem)}
+.earned dt span{display:block;font-weight:400;font-size:16px}
+.earned dd{margin:0;font-weight:700;font-size:clamp(1.3rem,2.2vw,2.2rem);font-variant-numeric:tabular-nums}
+.crew{position:relative;z-index:3;margin:0;padding:26px var(--pad);background:#141210;color:#fff8f0;font-size:clamp(1.05rem,1.4vw,1.35rem)}
 .trio{position:relative;z-index:3;display:flex;height:100vh;min-height:640px;background:#141210;color:#fff8f0}
 .p{position:relative;flex:1;overflow:hidden;border:0;padding:0;font:inherit;color:inherit;text-align:left;background:#222;transition:flex-grow .8s var(--out)}
 .p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;transition:clip-path 1.2s var(--out),transform 1.3s var(--out),filter .6s}

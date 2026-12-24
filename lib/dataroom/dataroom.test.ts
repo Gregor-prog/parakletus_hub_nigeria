@@ -164,3 +164,14 @@ test("an outage keeps the last approved copy; a removed snapshot does not", asyn
     delete process.env.DATAROOM_SNAPSHOT_URL;
   }
 });
+
+test("sales figures must be whole counts, and income must say what it covers", () => {
+  const ok = (over: object) => validateSnapshot({ ...SAMPLE, approvedBy: "CEO", ...over }).ok;
+  const pipeline = { asOf: "2026-12-01", source: "Example list", stages: [{ label: "asked for a proposal", value: 3, tone: "strong" }] };
+  const income = { asOf: "2026-12-01", note: "Not audited.", lines: [{ label: "Example", amount: 100, covers: "Gross, 2026" }] };
+  assert.ok(ok({ pipeline, income, teamNote: "Six people." }));
+  assert.ok(!ok({ pipeline: { ...pipeline, stages: [{ label: "x", value: 1.5 }] } }));
+  assert.ok(!ok({ pipeline: { ...pipeline, stages: [{ label: "x", value: 0 }] } }));
+  assert.ok(!ok({ income: { ...income, note: undefined } }));
+  assert.ok(!ok({ income: { ...income, lines: [{ label: "Example", amount: 100 }] } }));
+});

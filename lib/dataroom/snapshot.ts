@@ -70,6 +70,16 @@ export type DocFolder = { folder: string; items: DocItem[] };
 export type CompanyFact = { label: string; value: string; access?: "everyone" | "locked" };
 export type Update = { date: string; title: string; text: string };
 
+/** Schools in the sales pipeline: totals only. Never a school's name or a contact. */
+export type Pipeline = {
+  asOf: string;
+  source: string;
+  stages: { label: string; value: number; tone?: "strong" | "soft" }[]; // each school counted once
+  note?: string; // what has not happened yet, said plainly
+};
+/** Income by line, each with what the number covers. The page never adds them up. */
+export type Income = { asOf: string; lines: { label: string; amount: number; covers: string }[]; note: string };
+
 export type Snapshot = {
   status: "approved" | "sample";
   asOf: string; // ISO date the snapshot was approved
@@ -84,6 +94,9 @@ export type Snapshot = {
   documents?: DocFolder[];
   company?: CompanyFact[];
   updates?: Update[];
+  pipeline?: Pipeline;
+  income?: Income;
+  teamNote?: string; // e.g. how many people work here
   ask: {
     headline: string;
     amount?: string; // e.g. "$250,000 pre-seed"; omit to show "shared on the call"
@@ -346,6 +359,18 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
     return no("company needs label and value pairs");
   if (s.updates !== undefined && (!isArr(s.updates) || s.updates.some((u) => !isStr(u?.date) || !isDay(u.date) || !isStr(u?.title) || !isStr(u?.text))))
     return no("updates need a date, a title and text");
+  const p = s.pipeline;
+  if (p !== undefined) {
+    if (!p || !isStr(p.asOf) || !isDay(p.asOf) || !isStr(p.source) || !isArr(p.stages) || !p.stages.length || p.stages.length > 6) return no("pipeline needs asOf, source and 1 to 6 stages");
+    if (p.stages.some((x) => !isStr(x?.label) || !Number.isInteger(x?.value) || x.value < 0 || (x.tone !== undefined && x.tone !== "strong" && x.tone !== "soft"))) return no("pipeline stages need a label and a whole number");
+    const total = p.stages.reduce((t, x) => t + x.value, 0);
+    if (total < 1 || total > 400) return no("the pipeline must hold 1 to 400 schools");
+    if (p.note !== undefined && !isStr(p.note)) return no("the pipeline note must be text");
+  }
+  const inc = s.income;
+  if (inc !== undefined && (!inc || !isStr(inc.asOf) || !isDay(inc.asOf) || !isStr(inc.note) || !isArr(inc.lines) || !inc.lines.length || inc.lines.some((x) => !isStr(x?.label) || !isStr(x?.covers) || !Number.isFinite(x?.amount) || x.amount < 0)))
+    return no("income needs asOf, a note, and lines with a label, an amount in naira and what it covers");
+  if (s.teamNote !== undefined && !isStr(s.teamNote)) return no("teamNote must be text");
   if (!isStr(s.ask?.headline) || !isArr(s.ask?.useOfFunds) || !s.ask.useOfFunds.length || s.ask.useOfFunds.some((u) => !isStr(u?.label) || !Number.isFinite(u?.pct) || u.pct <= 0))
     return no("ask needs headline and useOfFunds");
   if (Math.round(s.ask.useOfFunds.reduce((t, u) => t + u.pct, 0)) !== 100) return no("useOfFunds must add up to 100");

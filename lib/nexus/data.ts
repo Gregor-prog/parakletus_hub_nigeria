@@ -5,19 +5,25 @@
  *
  *   NEXUS_MILESTONES_CSV_URL  milestone register export (one approved register)
  *   NEXUS_FINANCE_CSV_URL     reconciled finance export
- *   NEXUS_SOURCE_TOKEN        optional Bearer token for both URLs
+ *   NEXUS_REGISTER_URL        a private folder holding portfolio.csv, figures.csv and pipeline.csv
+ *   NEXUS_SOURCE_TOKEN        optional Bearer token for all of them
+ *   NEXUS_LOCAL_DIR           development only: the same three files in a folder
  *
- * With neither set, Nexus shows SYNTHETIC sample records and says so.
+ * There is no sample data. A source that isn't set up reads "Not connected" and
+ * shows nothing.
  */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { readEnv } from "../admin/config";
-import type { FinanceRecord, Milestone, SourceEntry } from "./model.ts";
-import { parseCsv, toFinance, toMilestones, type Parsed } from "./csv.ts";
+import type { FinanceRecord, Initiative, Milestone, Opportunity, ReportedFigure, SourceEntry } from "./model.ts";
+import { parseCsv, toFigures, toFinance, toInitiatives, toMilestones, toOpportunities, type Parsed } from "./csv.ts";
 import { dedupe, freshness } from "./rules.ts";
-import { SAMPLE_FINANCE, SAMPLE_MILESTONES } from "./sample.ts";
 
 type Register = Omit<SourceEntry, "mode" | "lastEdited" | "lastSuccess" | "lastAttempt" | "status" | "records" | "rejected" | "duplicates" | "note">;
 
-export const REGISTER: Record<"milestones" | "finance", Register> = {
+type SourceName = "milestones" | "finance" | "portfolio" | "figures" | "pipeline";
+
+export const REGISTER: Record<SourceName, Register> = {
   milestones: {
     key: "milestone-register",
     name: "Milestone register",
@@ -36,15 +42,54 @@ export const REGISTER: Record<"milestones" | "finance", Register> = {
     cadenceHours: 24 * 7,
     maxEditAgeHours: 24 * 14,
   },
+  portfolio: {
+    key: "portfolio-register",
+    name: "Portfolio",
+    owner: "CEO",
+    scope: "Every product, service and programme",
+    fields: "Status, owner, market, revenue model, link, roadmap, last checked milestone",
+    cadenceHours: 24,
+    maxEditAgeHours: 24 * 31,
+  },
+  figures: {
+    key: "reported-figures",
+    name: "Reported figures",
+    owner: "CEO",
+    scope: "Gross figures reported by management, team size and targets",
+    fields: "Label, value, what it measures, as-of date. Not reconciled with the bank.",
+    cadenceHours: 24,
+    maxEditAgeHours: 24 * 31,
+  },
+  pipeline: {
+    key: "sales-pipeline",
+    name: "Sales pipeline",
+    owner: "School outreach",
+    scope: "Schools, partner organisations and other deals",
+    fields: "Name, city, stage, dates, next action. No phone numbers, emails or contact names.",
+    cadenceHours: 24,
+    maxEditAgeHours: 24 * 14,
+  },
 };
 
 const newest = (rows: { sourceUpdatedAt: string }[]) =>
   rows.length ? new Date(Math.max(...rows.map((r) => Date.parse(r.sourceUpdatedAt)))).toISOString() : undefined;
 
 type Cached<T> = { rows: T[]; at: string; rejected: number; duplicates: number };
-const lastGood: { milestones?: Cached<Milestone>; finance?: Cached<FinanceRecord> } = {};
+const lastGood: Partial<Record<SourceName, Cached<unknown>>> = {};
+
+/** Never on the live site. */
+const localDir = () => (process.env.NODE_ENV === "production" ? "" : readEnv("NEXUS_LOCAL_DIR"));
+
+/** Where one register file is: a URL inside the private folder, a file on this computer, or "" when not set up. */
+function registerFile(name: string): string {
+  const dir = localDir();
+  if (dir) return join(dir, name);
+  const folder = readEnv("NEXUS_REGISTER_URL");
+  return folder ? new URL(name, folder.endsWith("/") ? folder : `${folder}/`).href : "";
+}
 
 async function fetchCsv(url: string): Promise<string> {
+  if (localDir() && !/^https?:/.test(url)) return readFile(url, "utf8");
   const token = readEnv("NEXUS_SOURCE_TOKEN");
   const res = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -56,19 +101,18 @@ async function fetchCsv(url: string): Promise<string> {
 }
 
 async function load<T extends { id: string; sourceUpdatedAt: string }>(
-  which: "milestones" | "finance",
+  which: SourceName,
   envName: string,
+  url: string,
   parse: (raw: Record<string, string>[], source: string, at: string) => Parsed<T>,
-  sample: T[],
 ): Promise<{ rows: T[]; entry: SourceEntry }> {
   const reg = REGISTER[which];
   const now = new Date().toISOString();
-  const url = readEnv(envName);
 
   if (!url) {
     return {
-      rows: sample,
-      entry: { ...reg, mode: "sample", lastSuccess: now, lastAttempt: now, status: "ok", records: sample.length, rejected: 0, duplicates: 0, note: `Synthetic sample. Set ${envName} to connect the approved source.` },
+      rows: [],
+      entry: { ...reg, mode: "off", lastAttempt: now, status: "stale", records: 0, rejected: 0, duplicates: 0, note: `Not connected. Set ${envName} to connect the approved source.` },
     };
   }
 
@@ -76,7 +120,7 @@ async function load<T extends { id: string; sourceUpdatedAt: string }>(
   try {
     const parsed = parse(parseCsv(await fetchCsv(url)), reg.key, now);
     const { rows, duplicates } = dedupe(parsed.rows);
-    (lastGood as Record<string, Cached<T>>)[which] = { rows, at: now, rejected: parsed.rejected, duplicates };
+    lastGood[which] = { rows, at: now, rejected: parsed.rejected, duplicates };
     const status = parsed.rejected > 0 ? "partial" : "ok";
     return {
       rows,
@@ -112,19 +156,34 @@ async function load<T extends { id: string; sourceUpdatedAt: string }>(
   }
 }
 
-export type Room = { milestones: Milestone[]; finance: FinanceRecord[]; sources: SourceEntry[]; synthetic: boolean; loadedAt: string };
+export type Room = {
+  milestones: Milestone[];
+  finance: FinanceRecord[];
+  portfolio: Initiative[];
+  figures: ReportedFigure[];
+  pipeline: Opportunity[];
+  sources: SourceEntry[];
+  loadedAt: string;
+};
 
 export async function loadRoom(): Promise<Room> {
-  const [ms, fin] = await Promise.all([
-    load("milestones", "NEXUS_MILESTONES_CSV_URL", toMilestones, SAMPLE_MILESTONES),
-    load("finance", "NEXUS_FINANCE_CSV_URL", toFinance, SAMPLE_FINANCE),
+  const own = (env: string) => [env, readEnv(env)] as const;
+  const shared = (file: string) => ["NEXUS_REGISTER_URL", registerFile(file)] as const;
+  const [ms, fin, port, figs, pipe] = await Promise.all([
+    load("milestones", ...own("NEXUS_MILESTONES_CSV_URL"), toMilestones),
+    load("finance", ...own("NEXUS_FINANCE_CSV_URL"), toFinance),
+    load("portfolio", ...shared("portfolio.csv"), toInitiatives),
+    load("figures", ...shared("figures.csv"), toFigures),
+    load("pipeline", ...shared("pipeline.csv"), toOpportunities),
   ]);
-  const sources = [ms.entry, fin.entry].map((e) => ({ ...e, status: freshness(e) }));
+  const sources = [port, figs, pipe, ms, fin].map(({ entry: e }) => ({ ...e, status: e.mode === "off" ? e.status : freshness(e) }));
   return {
     milestones: ms.rows,
     finance: fin.rows,
+    portfolio: port.rows,
+    figures: figs.rows,
+    pipeline: pipe.rows,
     sources,
-    synthetic: sources.some((s) => s.mode === "sample"),
     loadedAt: new Date().toISOString(),
   };
 }

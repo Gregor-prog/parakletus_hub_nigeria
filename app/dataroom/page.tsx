@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { currentInvite } from "@/lib/dataroom/dal";
 import { companyFacts, featuredPapers, paperFolders } from "@/lib/dataroom/papers";
-import { loadSnapshot, mayShow, type Figure, type ProductCard, type Snapshot } from "@/lib/dataroom/snapshot";
+import { loadSnapshot, mayShow, type Figure, type Income, type Pipeline, type ProductCard, type Snapshot } from "@/lib/dataroom/snapshot";
 import { CloseButton } from "./_components/close-button";
 import { Countdown } from "./_components/countdown";
 import { DocPicker } from "./_components/doc-picker";
@@ -64,6 +64,58 @@ function Site({ url }: { url?: string }) {
   );
 }
 
+/** Every circle is one school we want to serve. */
+function Sales({ pipeline: p, income }: { pipeline?: Pipeline; income?: Income }) {
+  const total = p?.stages.reduce((t, x) => t + x.value, 0) ?? 0;
+  return (
+    <section className="ch sales" id="sales" data-reveal="" data-b="#ffd9c7" data-f="#2a0f06">
+      {p && (
+        <>
+          <h2>
+            {NUM.format(total)} {plural(total, "school")} on our list.
+          </h2>
+          <p className="big">Each circle is a school we want to serve next. None of them has signed up yet.</p>
+          <ul className="groups">
+            {p.stages.map((x) => (
+              <li key={x.label} className={x.tone}>
+                <div aria-hidden="true">
+                  {Array.from({ length: x.value }, (_, i) => (
+                    <i key={i} style={{ ["--i" as string]: Math.min(i, 60) }} />
+                  ))}
+                </div>
+                <b>{NUM.format(x.value)}</b> {x.label}
+              </li>
+            ))}
+          </ul>
+          {p.note && <p className="lead">{p.note}</p>}
+          <small>
+            {p.source}, {month(p.asOf)}
+          </small>
+        </>
+      )}
+      {income && (
+        <div className="earned">
+          <h3>What has come in so far</h3>
+          <dl>
+            {income.lines.map((x) => (
+              <div key={x.label}>
+                <dt>
+                  {x.label}
+                  <span>{x.covers}</span>
+                </dt>
+                <dd>₦{NUM.format(x.amount)}</dd>
+              </div>
+            ))}
+          </dl>
+          <small>
+            {income.note} {month(income.asOf)}.
+          </small>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function pairs<T>(list: T[]): T[][] {
   return list.flatMap((_, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
 }
@@ -113,6 +165,7 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
     ...(vouched.length ? [["vouched", "Recognition"]] : []),
     ["why", "Why"],
     ["road", "Progress"],
+    ...(s.pipeline || s.income ? [["sales", "Sales"]] : []),
     ["people", "People"],
     ...(s.documents?.length ? [["docs", "Documents"]] : []),
     ["ask", "The round"],
@@ -408,6 +461,8 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
           </div>
         </section>
 
+        {(s.pipeline || s.income) && <Sales pipeline={s.pipeline} income={s.income} />}
+
         <section className="trio" id="people" data-reveal="" data-b="#141210" data-f="#fff8f0">
           {s.team.map((t) => (
             <article key={t.name} className="p">
@@ -422,6 +477,11 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
             </article>
           ))}
         </section>
+        {s.teamNote && (
+          <p className="crew">
+            <Tone text={s.teamNote} />
+          </p>
+        )}
 
         {s.documents && s.documents.length > 0 && (
           <section className="ch docs" id="docs" data-b="#f6f3ff" data-f="#1d1233">

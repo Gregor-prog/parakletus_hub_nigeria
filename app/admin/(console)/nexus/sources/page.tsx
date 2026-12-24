@@ -25,7 +25,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         lede="Every figure comes from one named source. A failed import keeps the last good data and says so here."
       />
       <NexusTabs active="/nexus/sources" f={f} access={access} />
-      <Banners synthetic={room.synthetic} devOverride={access.devOverride} sources={sources} />
+      <Banners devOverride={access.devOverride} sources={sources} />
 
       <div className="table-wrap">
         <table className="table nxr-table">
@@ -65,7 +65,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
                 </td>
                 <td>{cadence(s.cadenceHours)}</td>
                 <td>
-                  <span className={`nxr-state nxr-state--${s.mode === "sample" ? "" : s.status}`}>{s.mode === "sample" ? "Sample" : STATUS_LABEL[s.status]}</span>
+                  <span className={`nxr-state nxr-state--${s.mode === "off" ? "" : s.status}`}>{s.mode === "off" ? "Off" : STATUS_LABEL[s.status]}</span>
                   {s.note && <div className="muted">{s.note}</div>}
                 </td>
                 <td className="num mono">{s.records}</td>
@@ -93,7 +93,11 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         <h2 className="block-title">Phase 1: manual imports</h2>
         <ol className="howto__steps">
           <li>The register owner exports the approved sheet as CSV (columns listed in docs/nexus/README.md).</li>
-          <li>Publish it at a private URL and set NEXUS_MILESTONES_CSV_URL or NEXUS_FINANCE_CSV_URL (with NEXUS_SOURCE_TOKEN if the URL needs one).</li>
+          <li>For milestones and finance, publish it at a private URL and set NEXUS_MILESTONES_CSV_URL or NEXUS_FINANCE_CSV_URL (with NEXUS_SOURCE_TOKEN if the URL needs one).</li>
+          <li>
+            Portfolio, reported figures and the pipeline live together in one private folder, set with NEXUS_REGISTER_URL: portfolio.csv, figures.csv and pipeline.csv.
+          </li>
+          <li>To update a figure, add a row to figures.csv with the new value and date. The old row stays as its history.</li>
           <li>Nexus reads it on each visit. Rows that fail checks are counted as rejected; repeats of the same source ID count once.</li>
         </ol>
       </section>
