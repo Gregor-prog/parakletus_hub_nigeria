@@ -6,7 +6,7 @@ import { loadRoom } from "@/lib/nexus/data";
 import { brandName, type FinanceRecord, type ReceiptState } from "@/lib/nexus/model";
 import { RECEIPT_STATE_LABEL, expectedNetMinor, inPeriod, inScope, needsReview, receiptState, summarise } from "@/lib/nexus/rules";
 import { PageHead } from "../../../_components/ui";
-import { Banners, FilterBar, MoneyPath, NexusTabs, SourceStamp, fmtDay, money, qs, readFilters } from "../_ui";
+import { Banners, FilterBar, MoneyPath, NexusTabs, ReportedIncome, SourceStamp, fmtDay, isOff, money, qs, readFilters } from "../_ui";
 
 export const metadata: Metadata = { title: "Finance · Nexus" };
 export const dynamic = "force-dynamic";
@@ -46,7 +46,9 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const rows = inP.filter((r) => matches(r, f.status)).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   const manyEntities = new Set(scoped.map((r) => r.entity)).size > 1;
   const link = (status: string) => `/nexus/finance${qs({ brand: f.brand, period: f.period, status })}`;
-  const src = room.sources.filter((s) => s.key === "finance-reconciliation");
+  const src = room.sources.filter((s) => s.key === "finance-reconciliation" || s.key === "reported-figures");
+  const off = isOff(room.sources, "finance-reconciliation");
+  const reported = inScope(room.figures, { brand: f.brand, includeRestricted: access.canRestricted }, access.brands);
 
   const statuses = [
     { value: "unreconciled", label: "On its way (any)" },
@@ -63,9 +65,19 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         lede="Cash counts only when a payout is matched to a bank credit. Failed, abandoned and duplicate payments never count. Currencies are never added together."
       />
       <NexusTabs active="/nexus/finance" f={f} access={access} />
-      <Banners synthetic={room.synthetic} devOverride={access.devOverride} sources={src} />
-      <FilterBar action="/nexus/finance" f={f} access={access} periods={periods} statuses={statuses} />
+      <Banners devOverride={access.devOverride} sources={src} />
+      <FilterBar action="/nexus/finance" f={f} access={access} periods={off ? undefined : periods} statuses={off ? undefined : statuses} />
 
+      <section className="block">
+        <h2 className="block-title">Reported by management</h2>
+        <ReportedIncome rows={reported} withoutIjsds={f.brand === "all" && !access.canRestricted} />
+      </section>
+
+      <h2 className="block-title">Matched to the bank</h2>
+      {off ? (
+        <p className="muted">The finance export is not connected yet, so there is nothing to compare the reported figures with. See Sources &amp; sync.</p>
+      ) : (
+      <>
       <MoneyPath sum={sum} link={link} />
 
       <div className="nxr-chips" aria-label="Receipts by state">
@@ -133,6 +145,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           </tbody>
         </table>
       </div>
+      </>
+      )}
       <SourceStamp sources={src} />
     </>
   );

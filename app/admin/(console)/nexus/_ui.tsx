@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { BRANDS, type BrandKey, type SourceEntry } from "@/lib/nexus/model";
-import type { FinanceSummary, MoneyByCurrency } from "@/lib/nexus/rules";
+import { BRANDS, type BrandKey, type ReportedFigure, type SourceEntry } from "@/lib/nexus/model";
+import { latestFigures, type FinanceSummary, type MoneyByCurrency } from "@/lib/nexus/rules";
 import type { NexusAccess } from "@/lib/nexus/access";
 
 export type NexusFilters = { brand: BrandKey | "all"; period: string; status: string };
@@ -27,6 +27,8 @@ export function qs(f: Partial<NexusFilters>, extra?: Record<string, string>): st
 
 const TABS = [
   { href: "/nexus", label: "Overview", finance: false },
+  { href: "/nexus/portfolio", label: "Portfolio", finance: false },
+  { href: "/nexus/pipeline", label: "Pipeline", finance: true },
   { href: "/nexus/milestones", label: "Product milestones", finance: false },
   { href: "/nexus/finance", label: "Finance", finance: true },
   { href: "/nexus/sources", label: "Sources & sync", finance: false },
@@ -110,7 +112,7 @@ export function FilterBar({
 
 const STAMP = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Africa/Lagos" });
 
-export const MODE_LABEL: Record<SourceEntry["mode"], string> = { manual: "Manual import", connected: "Connected", sample: "Synthetic sample" };
+export const MODE_LABEL: Record<SourceEntry["mode"], string> = { manual: "Manual import", connected: "Connected", off: "Not connected" };
 export const STATUS_LABEL: Record<SourceEntry["status"], string> = { ok: "Fresh", partial: "Partial", stale: "Stale", failed: "Failed" };
 
 /** "Source · as-of" line every view carries. */
@@ -121,7 +123,7 @@ export function SourceStamp({ sources }: { sources: SourceEntry[] }) {
         <span key={s.key}>
           {i > 0 && " "}
           <b>{s.name}</b>: {MODE_LABEL[s.mode]}, {s.lastSuccess ? `read ${STAMP.format(new Date(s.lastSuccess))} WAT${s.lastEdited ? `, last edited ${STAMP.format(new Date(s.lastEdited))}` : ""}` : "no successful import yet"}
-          {s.mode !== "sample" && <span className={`nxr-state nxr-state--${s.status}`}>{STATUS_LABEL[s.status]}</span>}
+          {s.mode !== "off" && <span className={`nxr-state nxr-state--${s.status}`}>{STATUS_LABEL[s.status]}</span>}
         </span>
       ))}
     </p>
@@ -129,9 +131,9 @@ export function SourceStamp({ sources }: { sources: SourceEntry[] }) {
 }
 
 /** One line, not a stack of boxes: the figures below matter more than the caveats. */
-export function Banners({ synthetic, devOverride, sources }: { synthetic: boolean; devOverride: boolean; sources: SourceEntry[] }) {
-  const bad = sources.filter((s) => s.status === "failed" || s.status === "stale");
-  if (!synthetic && !devOverride && !bad.length) return null;
+export function Banners({ devOverride, sources }: { devOverride: boolean; sources: SourceEntry[] }) {
+  const bad = sources.filter((s) => s.mode !== "off" && (s.status === "failed" || s.status === "stale"));
+  if (!devOverride && !bad.length) return null;
   return (
     <div className={`nxr-banner ${bad.length ? "is-bad" : ""}`} role={bad.length ? "alert" : "note"}>
       {bad.length > 0 && (
@@ -139,19 +141,16 @@ export function Banners({ synthetic, devOverride, sources }: { synthetic: boolea
           <b>{bad.map((s) => s.name).join(" and ")} may be out of date.</b> See Sources &amp; sync.
         </p>
       )}
-      {synthetic && (
-        <p>
-          <b>Invented records.</b> Connect the approved register and finance export before relying on a figure.
-        </p>
-      )}
       {devOverride && <p>Local preview: this machine has executive access because NEXUS_ACCESS is not set.</p>}
     </div>
   );
 }
 
+const CASH_SOURCES = new Set(["finance-reconciliation", "reported-figures", "sales-pipeline"]);
+
 /** Sources this person may know about. */
 export function visibleSources(sources: SourceEntry[], access: NexusAccess): SourceEntry[] {
-  return access.canFinance ? sources : sources.filter((s) => s.key !== "finance-reconciliation");
+  return access.canFinance ? sources : sources.filter((s) => !CASH_SOURCES.has(s.key));
 }
 
 /** The route money takes, left to right. Only the last step is cash. */
@@ -217,4 +216,55 @@ export const fmtDay = (d: string) =>
 
 export function todayWAT(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+}
+
+/** True when this source isn't connected. */
+export const isOff = (sources: SourceEntry[], key: string) => sources.some((s) => s.key === key && s.mode === "off");
+
+const COUNT = new Intl.NumberFormat("en-NG");
+const NAIRA = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+export const figureValue = (f: Pick<ReportedFigure, "value" | "unit">) => (f.unit === "NGN" ? NAIRA.format(f.value) : `${COUNT.format(f.value)} ${f.unit}`);
+
+/** Income as management reports it. Kept apart from reconciled cash, and never called revenue for a year. */
+export function ReportedIncome({ rows, withoutIjsds }: { rows: ReportedFigure[]; withoutIjsds: boolean }) {
+  const views = latestFigures(rows.filter((r) => r.group === "revenue" && r.unit === "NGN"));
+  if (!views.length) return <p className="muted">No reported income for this brand.</p>;
+  const total = views.reduce((t, v) => t + v.now.value, 0);
+  return (
+    <div className="nxr-income">
+      <dl>
+        {views.map(({ now, before }) => (
+          <div key={now.figure}>
+            <dt>
+              {now.label}
+              <span className="muted">
+                {now.basis}, as of {fmtDay(now.asOf)}
+                {now.verification !== "verified" && ". Not verified"}
+              </span>
+              {before.length > 0 && (
+                <details>
+                  <summary>Earlier figures</summary>
+                  {before.map((b) => (
+                    <span key={b.id} className="muted">
+                      {fmtDay(b.asOf)}: {figureValue(b)}
+                    </span>
+                  ))}
+                </details>
+              )}
+            </dt>
+            <dd>{figureValue(now)}</dd>
+          </div>
+        ))}
+        {views.length > 1 && (
+          <div className="is-total">
+            <dt>
+              Combined gross activity{withoutIjsds ? ", without IJSDS" : ""}
+              <span className="muted">These cover different periods, so this is not a yearly total. It is not profit, and it has not been matched to the bank.</span>
+            </dt>
+            <dd>{NAIRA.format(total)}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  );
 }

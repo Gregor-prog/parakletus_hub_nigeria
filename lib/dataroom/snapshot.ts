@@ -23,10 +23,10 @@ import { readEnv } from "../admin/config.ts";
 import { FILE_NAME, paperKey } from "./papers.ts";
 
 export type Figure = {
-  key?: "schools" | "students" | "teachers"; // drives the dots; all three are required
+  key?: "schools" | "students" | "teachers" | "sabinote"; // the first three drive the dots and are required
   label: string;
   value: number;
-  prefix?: string;
+  prefix?: "about"; // for estimates
   suffix?: string;
   note: string;
   asOf: string; // e.g. "2026-11"
@@ -36,6 +36,7 @@ export type Figure = {
 export type ProductCard = {
   slug: string; // matches logos in /public when present
   name: string;
+  short?: string; // under its circle, when the name is long
   sector: "Technology" | "Education" | "Publishing" | "Finance";
   stage: "Live" | "Launching" | "Building" | "Roadmap";
   summary: string;
@@ -70,6 +71,16 @@ export type DocFolder = { folder: string; items: DocItem[] };
 export type CompanyFact = { label: string; value: string; access?: "everyone" | "locked" };
 export type Update = { date: string; title: string; text: string };
 
+/** Schools in the sales pipeline: totals only. Never a school's name or a contact. */
+export type Pipeline = {
+  asOf: string;
+  source: string;
+  stages: { label: string; value: number; tone?: "strong" | "soft" }[]; // each school counted once
+  note?: string; // what has not happened yet, said plainly
+};
+/** Income by line, each with what the number covers. The page never adds them up. */
+export type Income = { asOf: string; lines: { label: string; amount: number; covers: string }[]; note: string };
+
 export type Snapshot = {
   status: "approved" | "sample";
   asOf: string; // ISO date the snapshot was approved
@@ -80,15 +91,21 @@ export type Snapshot = {
   direction: { mission: string; vision: string; goals: { horizon: string; text: string }[] };
   products: ProductCard[];
   milestones: Milestone[];
-  team: { name: string; role: string; bio: string; image?: string }[];
+  /** `image` is a picture in /public; `photo` is one in the private files/ folder. */
+  team: { name: string; role: string; bio: string; image?: string; photo?: string }[];
   documents?: DocFolder[];
   company?: CompanyFact[];
   updates?: Update[];
+  pipeline?: Pipeline;
+  income?: Income;
+  teamNote?: string; // e.g. how many people work here
   ask: {
     headline: string;
     amount?: string; // e.g. "$250,000 pre-seed"; omit to show "shared on the call"
     instrument?: string;
-    useOfFunds: { label: string; pct: number }[];
+    useOfFunds: { label: string; pct: number; amount?: number }[]; // amount in naira
+    /** How one part of the round is spent. Its lines are inside the round, not on top of it. */
+    part?: { title: string; lines: { label: string; amount: number }[]; note?: string };
     note?: string;
   };
   contact: { name: string; role: string; email: string; note: string };
@@ -271,13 +288,7 @@ export const SAMPLE: Snapshot = {
   ],
   ask: {
     headline: "Where the money goes.",
-    useOfFunds: [
-      { label: "Product & engineering", pct: 45 },
-      { label: "School growth & sales", pct: 30 },
-      { label: "Operations & compliance", pct: 15 },
-      { label: "Reserve", pct: 10 },
-    ],
-    note: "Example split. The approved figures replace it before anyone is invited.",
+    useOfFunds: [{ label: "Shared on the call", pct: 100 }],
   },
   contact: {
     name: "Evander Ikechukwu",
@@ -306,6 +317,7 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
   if (!isStr(s.asOf) || !Number.isFinite(Date.parse(s.asOf))) return no("asOf must be a date");
   if (!isStr(s.approvedBy)) return no("approvedBy missing: name who signed this off");
   if (!isStr(s.hero?.eyebrow) || !isStr(s.hero?.headline) || !isStr(s.hero?.sub)) return no("hero needs eyebrow, headline and sub");
+  if (isArr(s.figures) && s.figures.some((f) => f?.prefix !== undefined && f.prefix !== "about")) return no('a figure\'s prefix can only be "about"');
   if (!isArr(s.figures) || s.figures.some((f) => !isStr(f?.label) || !Number.isFinite(f?.value) || !isStr(f?.asOf) || !isStr(f?.source)))
     return no("figures need label, numeric value, asOf and source");
   for (const [key, max] of [["schools", 1e5], ["students", 2000], ["teachers", 1000]] as const) {
@@ -315,7 +327,7 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
   if (!isStr(s.motivation?.title) || !isArr(s.motivation?.paragraphs) || !s.motivation.paragraphs.every(isStr)) return no("motivation needs title and paragraphs");
   if (!isStr(s.direction?.mission) || !isStr(s.direction?.vision) || !isArr(s.direction?.goals) || s.direction.goals.some((g) => !isStr(g?.horizon) || !isStr(g?.text)))
     return no("direction needs mission, vision and goals");
-  if (!isArr(s.products) || s.products.some((p) => !isStr(p?.name) || !isStr(p?.slug) || !isStr(p?.summary) || !STAGES.includes(p?.stage) || !isHttps(p?.url)))
+  if (!isArr(s.products) || s.products.some((p) => !isStr(p?.name) || !isStr(p?.slug) || !isStr(p?.summary) || (p.short !== undefined && !isStr(p.short)) || !STAGES.includes(p?.stage) || !isHttps(p?.url)))
     return no("products need slug, name, summary, a known stage and an https url if any");
   if (!s.products.length || s.products.length > 12) return no("list between 1 and 12 products");
   if (s.products.some((p) => !isArr(p.points))) return no("products need points (a list, which may be empty)");
@@ -325,11 +337,12 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
   if (!isArr(s.milestones) || s.milestones.some((m) => !isStr(m?.when) || !isStr(m?.title) || !["done", "now", "next"].includes(m?.state)))
     return no("milestones need when, title and state");
   if (!isArr(s.team) || s.team.some((t) => !isStr(t?.name) || !isStr(t?.role))) return no("team needs name and role");
+  if (s.team.some((t) => t.photo !== undefined && (typeof t.photo !== "string" || !/^[a-z0-9][a-z0-9-]*\.(jpg|png)$/.test(t.photo)))) return no("a team photo is a .jpg or .png in files/");
   if (s.documents !== undefined) {
     if (!isArr(s.documents) || s.documents.some((f) => !isStr(f?.folder) || !isArr(f?.items))) return no("documents must be folders with items");
     if (s.documents.some((f) => f.items.some((d) => !isStr(d?.title) || !DOC_STATES.includes(d?.status) || !isHttps(d?.url))))
       return no("documents need a title, a known status and https links");
-    const seen = new Set<string>();
+    const seen = new Set<string>(s.team.flatMap((t) => (t.photo ? [paperKey(t.photo)] : [])));
     for (const d of s.documents.flatMap((f) => f.items)) {
       if (!isAccess(d.access)) return no(`"${d.title}": access is "everyone" or "locked"`);
       if (!isDay(d.date) || !isDay(d.expires)) return no(`"${d.title}": dates look like 2026, 2026-12 or 2026-12-24`);
@@ -346,9 +359,24 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
     return no("company needs label and value pairs");
   if (s.updates !== undefined && (!isArr(s.updates) || s.updates.some((u) => !isStr(u?.date) || !isDay(u.date) || !isStr(u?.title) || !isStr(u?.text))))
     return no("updates need a date, a title and text");
+  const p = s.pipeline;
+  if (p !== undefined) {
+    if (!p || !isStr(p.asOf) || !isDay(p.asOf) || !isStr(p.source) || !isArr(p.stages) || !p.stages.length || p.stages.length > 6) return no("pipeline needs asOf, source and 1 to 6 stages");
+    if (p.stages.some((x) => !isStr(x?.label) || !Number.isInteger(x?.value) || x.value < 0 || (x.tone !== undefined && x.tone !== "strong" && x.tone !== "soft"))) return no("pipeline stages need a label and a whole number");
+    const total = p.stages.reduce((t, x) => t + x.value, 0);
+    if (total < 1 || total > 400) return no("the pipeline must hold 1 to 400 schools");
+    if (p.note !== undefined && !isStr(p.note)) return no("the pipeline note must be text");
+  }
+  const inc = s.income;
+  if (inc !== undefined && (!inc || !isStr(inc.asOf) || !isDay(inc.asOf) || !isStr(inc.note) || !isArr(inc.lines) || !inc.lines.length || inc.lines.some((x) => !isStr(x?.label) || !isStr(x?.covers) || !Number.isFinite(x?.amount) || x.amount < 0)))
+    return no("income needs asOf, a note, and lines with a label, an amount in naira and what it covers");
+  if (s.teamNote !== undefined && !isStr(s.teamNote)) return no("teamNote must be text");
   if (!isStr(s.ask?.headline) || !isArr(s.ask?.useOfFunds) || !s.ask.useOfFunds.length || s.ask.useOfFunds.some((u) => !isStr(u?.label) || !Number.isFinite(u?.pct) || u.pct <= 0))
     return no("ask needs headline and useOfFunds");
   if (Math.round(s.ask.useOfFunds.reduce((t, u) => t + u.pct, 0)) !== 100) return no("useOfFunds must add up to 100");
+  if (s.ask.useOfFunds.some((u) => u.amount !== undefined && (!Number.isFinite(u.amount) || u.amount <= 0))) return no("useOfFunds amounts are in naira");
+  const part = s.ask.part;
+  if (part !== undefined && (!isStr(part?.title) || !isArr(part?.lines) || !part.lines.length || part.lines.some((l) => !isStr(l?.label) || !Number.isFinite(l?.amount) || l.amount <= 0))) return no("ask.part needs a title and lines with a label and an amount in naira");
   if (!isStr(s.contact?.name) || !isStr(s.contact?.email)) return no("contact needs name and email");
   return { ok: true, snapshot: { ...s, status: "approved" } as Snapshot };
 }

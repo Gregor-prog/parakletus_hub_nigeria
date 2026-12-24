@@ -2,8 +2,8 @@
  * Business rules for the Nexus data room (brief §3). Pure functions with
  * relative imports only, so `node --test` can run them without Next.
  */
-import type { BrandKey, FinanceRecord, Milestone, ReceiptState, SourceEntry, Stage } from "./model.ts";
-import { BRANDS } from "./model.ts";
+import type { BrandKey, FinanceRecord, Initiative, InitiativeStatus, Milestone, Opportunity, PipelineStage, ReceiptState, ReportedFigure, SourceEntry, Stage } from "./model.ts";
+import { BRANDS, PIPELINE_STAGES } from "./model.ts";
 
 /** Idempotent upsert: one record per `${source}:${sourceId}`, latest source update wins. */
 export function dedupe<T extends { id: string; sourceUpdatedAt: string }>(rows: T[]): { rows: T[]; duplicates: number } {
@@ -157,6 +157,83 @@ export function upcoming(ms: Milestone[], today: string, days = 30): Milestone[]
   return ms
     .filter((m) => m.stage !== "done" && m.stage !== "cancelled" && m.targetDate >= today && m.targetDate <= end)
     .sort((a, b) => a.targetDate.localeCompare(b.targetDate));
+}
+
+// ── company register ─────────────────────────────────────────────────
+
+/** "Live" only counts once somebody has opened it and recorded that. */
+export function effectiveStatus(i: Initiative): InitiativeStatus | "live-unchecked" {
+  return i.status === "live" && (i.verification !== "verified" || !i.link) ? "live-unchecked" : i.status;
+}
+
+/** What still has to be filled in before an initiative is fully described. */
+export function initiativeGaps(i: Initiative): string[] {
+  const gaps: string[] = [];
+  if (i.owner === "To confirm") gaps.push("owner");
+  if (!i.market) gaps.push("market");
+  if (!i.revenueModel && i.status !== "internal") gaps.push("revenue model");
+  if (!i.link && i.status !== "internal" && i.status !== "proposed") gaps.push("link");
+  if (!i.roadmap) gaps.push("roadmap");
+  if (!i.milestone || !i.milestoneOn) gaps.push("verified milestone");
+  return gaps;
+}
+
+export type FigureView = { now: ReportedFigure; before: ReportedFigure[] };
+
+/** The newest statement of each figure, with the older ones behind it, newest first. */
+export function latestFigures(rows: ReportedFigure[]): FigureView[] {
+  const by = new Map<string, ReportedFigure[]>();
+  for (const r of rows) by.set(r.figure, [...(by.get(r.figure) ?? []), r]);
+  return [...by.values()].map((list) => {
+    const [now, ...before] = list.sort((a, b) => b.asOf.localeCompare(a.asOf) || Date.parse(b.sourceUpdatedAt) - Date.parse(a.sourceUpdatedAt));
+    return { now, before };
+  });
+}
+
+const CLOSED = new Set<string>(["signed", "onboarding", "paying"]);
+
+/** A deal is closed only with evidence. Until then it stays in negotiation, marked unproven. */
+export function effectivePipelineStage(o: Opportunity): PipelineStage | "unproven" {
+  return CLOSED.has(o.stage) && (o.verification !== "verified" || !o.evidenceUrl) ? "unproven" : o.stage;
+}
+
+export type PipelineSummary = {
+  total: number;
+  byCity: [string, number][];
+  hot: number;
+  warm: number;
+  fresh: number; // not contacted yet, details ready
+  check: number; // contact details to confirm first
+  excluded: number;
+  called: number;
+  namedContacts: number;
+  proposalsSent: number;
+  demosBooked: number;
+  paying: number;
+  reached: Record<(typeof PIPELINE_STAGES)[number], number>;
+};
+
+export function pipelineSummary(all: Opportunity[]): PipelineSummary {
+  const s = all.filter((o) => o.kind === "school");
+  const open = s.filter((o) => o.stage !== "excluded");
+  const n = (f: (o: Opportunity) => unknown, from = s) => from.filter(f).length;
+  const cities = new Map<string, number>();
+  for (const o of s) cities.set(o.city ?? "Not recorded", (cities.get(o.city ?? "Not recorded") ?? 0) + 1);
+  return {
+    total: s.length,
+    byCity: [...cities].sort((a, b) => b[1] - a[1]),
+    hot: n((o) => o.tier === "hot", open),
+    warm: n((o) => o.tier === "warm", open),
+    fresh: n((o) => o.tier === "new", open),
+    check: n((o) => o.tier === "check", open),
+    excluded: s.length - open.length,
+    called: n((o) => o.calledOn),
+    namedContacts: n((o) => o.namedContact),
+    proposalsSent: n((o) => o.proposalSentOn),
+    demosBooked: n((o) => o.demoOn),
+    paying: n((o) => effectivePipelineStage(o) === "paying"),
+    reached: Object.fromEntries(PIPELINE_STAGES.map((k) => [k, n((o) => effectivePipelineStage(o) === k)])) as PipelineSummary["reached"],
+  };
 }
 
 // ── sources ──────────────────────────────────────────────────────────

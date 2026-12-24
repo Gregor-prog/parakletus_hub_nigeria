@@ -7,7 +7,7 @@ Two separate surfaces in one app. Keep confidential figures out of this reposito
 | For | Management | Invited investors |
 | Address | `admin.<domain>/nexus` | `dataroom.<domain>` |
 | Access | Admin session **and** a `NEXUS_ACCESS` grant | Personal link, 24 hours by default |
-| Shows | Milestones, reconciled finance, source health | One approved snapshot |
+| Shows | Portfolio, reported figures, sales pipeline, milestones, reconciled finance, source health | One approved snapshot |
 | Code | `app/admin/(console)/nexus`, `lib/nexus` | `app/dataroom`, `lib/dataroom` |
 
 The Data Room never reads Nexus data. Executives create links at `admin.<domain>/dataroom-access`.
@@ -23,7 +23,7 @@ marks it stale or failed. That copy is lost on restart; Phase 2 needs durable st
 
 `source_id, brand, product, title, owner, target_date, stage, blocker, completed_on, evidence_url, issue_ref, deploy_ref, updated_at, verification`
 
-- `brand`: `paralearn`, `penpal-etta`, `publishing`, `trca`, `gsi` or `ijsds`
+- `brand`: `hub` (the company itself), `paralearn`, `penpal-etta`, `publishing`, `trca`, `gsi` or `ijsds`
 - `stage`: `planned`, `in_progress`, `blocked`, `done` or `cancelled`
 - `done` without `evidence_url` is shown as "Done (no evidence)" and is not counted as done
 
@@ -47,9 +47,36 @@ Dates are `YYYY-MM-DD`. Rows that fail validation are rejected and counted in So
 A file with missing columns or no rows is refused, and the last good import stays.
 A register nobody has edited for 7 days, or a finance file for 14, is marked stale even if it was read today.
 
+## The register: portfolio, figures and pipeline
+
+One private folder, `NEXUS_REGISTER_URL`, holds these files. It can also hold `milestones.csv`, which is used when `NEXUS_MILESTONES_CSV_URL` is empty. Dates are `YYYY-MM-DD`; `updated_at` is a full time.
+A source that is not set up says "Not connected". There is no sample data in Nexus.
+
+**portfolio.csv**: `source_id, brand, name, status, owner, updated_at`, and optionally `target_market, revenue_model, link, roadmap, milestone, milestone_on, verification, evidence_url, note`
+
+- `status`: `live`, `pilot`, `building`, `proposed`, `internal` or `unconfirmed`
+- `live` counts only with `verification` = `verified` **and** a `link`. Otherwise it reads "Live, not checked".
+- Empty fields are listed on the page as still needed.
+
+**figures.csv**: `source_id, brand, figure, group, label, value, unit, basis, as_of, updated_at`, and optionally `owner, verification`
+
+- `group`: `revenue`, `team` or `target`. Naira is whole naira, not kobo.
+- **To update a figure, add a row** with the same `figure` name, a new `source_id`, the new value and date. The page shows the newest and keeps the rest as history.
+- `basis` says what the number covers. These are reported figures; they are never mixed with reconciled cash.
+
+**pipeline.csv**: `source_id, brand, kind, name, stage, updated_at`, and optionally `city, tier, called_on, named_contact, proposal_sent_on, demo_on, next_action, next_on, note, owner, verification, evidence_url`
+
+- `kind`: `school`, `partner` or `deal`
+- `stage`: `prospect`, `qualification`, `proposal`, `demo`, `negotiation`, `signed`, `onboarding`, `paying`, `unconfirmed` or `excluded`
+- `signed`, `onboarding` and `paying` need `verified` and an `evidence_url`, or they show as "Closed, no evidence" and are not counted.
+- A file with a phone, email, address or contact-name column is refused whole. Make it from the outreach database with `scripts/nexus-schools.mjs`, which leaves those behind.
+- Only finance and executive roles can open Pipeline. Nothing here reaches the Data Room; approved totals are typed into its snapshot by hand.
+
+Preview with `NEXUS_LOCAL_DIR=<folder> pnpm dev`.
+
 ## Roles
 
-| Role | Overview | Milestones | Finance | Sources | Data Room links |
+| Role | Overview | Portfolio, Milestones | Pipeline, Finance | Sources | Data Room links |
 |---|---|---|---|---|---|
 | Admin with no grant | No | No | No | No | No |
 | Viewer | No cash figures | Own brands | No | Yes | No |
@@ -62,6 +89,12 @@ One canvas draws every student as a dot and rearranges them as the page scrolls 
 Scenes are the `[data-s]` sections in `page.tsx`, in the same order as the lists in `dots.tsx`.
 The counts come from the snapshot, so three figures need a `key`: `schools`, `students` and `teachers`.
 Report cards in `public/dataroom` are specimens with invented pupils. Never use a real one.
+
+A figure marked `"prefix": "about"` is shown as an estimate. A team member's `photo` can live in `files/` instead of this repository.
+`ask.useOfFunds` can carry naira amounts, and `ask.part` breaks down one share of the round.
+
+Two optional parts: `pipeline` (totals by stage, one circle per school) and `income` (each line says what it covers, and the page never adds them up).
+Neither may carry a school's name or a contact.
 
 ## Company papers
 

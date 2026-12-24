@@ -17,7 +17,7 @@ if (!check.ok) {
 }
 const s = check.snapshot;
 const have = new Set(await readdir(join(dir, "files")).catch(() => []));
-const used = new Set((s.documents ?? []).flatMap((f) => f.items).flatMap((d) => (d.status === "available" ? [d.file, d.preview] : [])).filter(Boolean));
+const used = new Set([...s.team.map((t) => t.photo), ...(s.documents ?? []).flatMap((f) => f.items).flatMap((d) => (d.status === "available" ? [d.file, d.preview] : []))].filter(Boolean));
 const missing = [...used].filter((f) => !have.has(f));
 const spare = [...have].filter((f) => !used.has(f) && !f.startsWith("."));
 

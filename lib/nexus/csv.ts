@@ -3,8 +3,8 @@
  * CSV export or an authorised export). Rows that fail validation are counted
  * and skipped, never guessed. Column names: docs/nexus/README.md.
  */
-import type { FinanceKind, FinanceRecord, GatewayStatus, Milestone, RefundState, Stage, Verification } from "./model.ts";
-import { STAGES, isBrand } from "./model.ts";
+import type { FigureGroup, FinanceKind, FinanceRecord, GatewayStatus, Initiative, InitiativeStatus, Milestone, Opportunity, PipelineStage, RefundState, ReportedFigure, Stage, Tier, Verification } from "./model.ts";
+import { INITIATIVE_STATUSES, PIPELINE_STAGES, STAGES, TIERS, isBrand } from "./model.ts";
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [];
@@ -150,6 +150,116 @@ export function toFinance(raw: Record<string, string>[], source: string, importe
       importedAt,
       verification: verification(r.verification ?? ""),
       evidenceUrl: https(r.evidence_url ?? ""),
+    });
+  }
+  return { rows, rejected };
+}
+
+// ── company register ─────────────────────────────────────────────────
+
+const day = (v?: string) => (isDate(v ?? "") ? v : undefined);
+const badDay = (v?: string) => !!v && !isDate(v);
+const slug = (v?: string) => (v ?? "").toLowerCase().replace(/\s+/g, "_");
+
+const common = (r: Record<string, string>, source: string, importedAt: string) => ({
+  id: `${source}:${r.source_id}`,
+  source,
+  sourceId: r.source_id,
+  owner: r.owner || "To confirm",
+  sourceUpdatedAt: r.updated_at,
+  importedAt,
+  verification: verification(r.verification ?? ""),
+  evidenceUrl: https(r.evidence_url ?? ""),
+});
+
+export function toInitiatives(raw: Record<string, string>[], source: string, importedAt: string): Parsed<Initiative> {
+  requireColumns(raw, ["source_id", "brand", "name", "status", "owner", "updated_at"]);
+  const rows: Initiative[] = [];
+  let rejected = 0;
+  for (const r of raw) {
+    const status = slug(r.status) as InitiativeStatus;
+    if (!r.source_id || !isBrand(r.brand) || !r.name || !INITIATIVE_STATUSES.includes(status) || !isIso(r.updated_at) || badDay(r.milestone_on) || (r.link && !https(r.link))) {
+      rejected++;
+      continue;
+    }
+    rows.push({
+      ...common(r, source, importedAt),
+      brand: r.brand,
+      name: r.name,
+      status,
+      market: r.target_market || undefined,
+      revenueModel: r.revenue_model || undefined,
+      link: https(r.link ?? ""),
+      roadmap: r.roadmap || undefined,
+      milestone: r.milestone || undefined,
+      milestoneOn: day(r.milestone_on),
+      note: r.note || undefined,
+    });
+  }
+  return { rows, rejected };
+}
+
+const GROUPS: FigureGroup[] = ["revenue", "team", "target"];
+
+export function toFigures(raw: Record<string, string>[], source: string, importedAt: string): Parsed<ReportedFigure> {
+  requireColumns(raw, ["source_id", "brand", "figure", "group", "label", "value", "unit", "basis", "as_of", "updated_at"]);
+  const rows: ReportedFigure[] = [];
+  let rejected = 0;
+  for (const r of raw) {
+    const group = slug(r.group) as FigureGroup;
+    const value = int(r.value.replace(/,/g, ""));
+    if (!r.source_id || !isBrand(r.brand) || !r.figure || !GROUPS.includes(group) || !r.label || !Number.isSafeInteger(value) || value < 0 || !r.unit || !r.basis || !isDate(r.as_of) || !isIso(r.updated_at)) {
+      rejected++;
+      continue;
+    }
+    rows.push({ ...common(r, source, importedAt), brand: r.brand, figure: r.figure, group, label: r.label, value, unit: r.unit, basis: r.basis, asOf: r.as_of });
+  }
+  return { rows, rejected };
+}
+
+const KINDS_OPP: Opportunity["kind"][] = ["school", "partner", "deal"];
+/** A file with any of these columns carries people's details and is refused whole. */
+export const PRIVATE_COLUMNS = ["phone", "email", "contact_person", "address_or_landmark", "address"];
+
+export function toOpportunities(raw: Record<string, string>[], source: string, importedAt: string): Parsed<Opportunity> {
+  requireColumns(raw, ["source_id", "brand", "kind", "name", "stage", "updated_at"]);
+  const personal = PRIVATE_COLUMNS.filter((c) => c in raw[0]);
+  if (personal.length) throw new Error(`the file has contact details (${personal.join(", ")}). Use scripts/nexus-schools.mjs to make a clean copy`);
+  const rows: Opportunity[] = [];
+  let rejected = 0;
+  for (const r of raw) {
+    const kind = slug(r.kind) as Opportunity["kind"];
+    const stage = slug(r.stage) as PipelineStage;
+    const tier = (slug(r.tier) || undefined) as Tier | undefined;
+    if (
+      !r.source_id ||
+      !isBrand(r.brand) ||
+      !KINDS_OPP.includes(kind) ||
+      !r.name ||
+      ![...PIPELINE_STAGES, "unconfirmed", "excluded"].includes(stage) ||
+      (tier && !TIERS.includes(tier)) ||
+      (kind === "school" && stage === "prospect" && !tier) ||
+      !isIso(r.updated_at) ||
+      [r.called_on, r.proposal_sent_on, r.demo_on, r.next_on].some(badDay)
+    ) {
+      rejected++;
+      continue;
+    }
+    rows.push({
+      ...common(r, source, importedAt),
+      brand: r.brand,
+      kind,
+      name: r.name,
+      city: r.city || undefined,
+      stage,
+      tier,
+      calledOn: day(r.called_on),
+      namedContact: slug(r.named_contact) === "yes",
+      proposalSentOn: day(r.proposal_sent_on),
+      demoOn: day(r.demo_on),
+      nextAction: r.next_action || undefined,
+      nextOn: day(r.next_on),
+      note: r.note || undefined,
     });
   }
   return { rows, rejected };

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { currentInvite } from "@/lib/dataroom/dal";
-import { companyFacts, featuredPapers, paperFolders } from "@/lib/dataroom/papers";
-import { loadSnapshot, mayShow, type Figure, type ProductCard, type Snapshot } from "@/lib/dataroom/snapshot";
+import { companyFacts, featuredPapers, paperFolders, portrait } from "@/lib/dataroom/papers";
+import { loadSnapshot, mayShow, type Figure, type Income, type Pipeline, type ProductCard, type Snapshot } from "@/lib/dataroom/snapshot";
 import { CloseButton } from "./_components/close-button";
 import { Countdown } from "./_components/countdown";
 import { DocPicker } from "./_components/doc-picker";
@@ -39,7 +39,9 @@ const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", 
 function words(n: number): string {
   return ONES[n] ?? (n < 100 && n % 10 === 0 ? TENS[n / 10] : NUM.format(n));
 }
-const amount = (f: Figure) => `${f.suffix === "+" ? "More than " : ""}${NUM.format(f.value)}`;
+const amount = (f: Figure) => `${f.prefix === "about" ? "About " : f.suffix === "+" ? "More than " : ""}${NUM.format(f.value)}`;
+/** Whole millions as "₦20m", anything else in full. */
+const naira = (n: number) => (n >= 1e6 && n % 1e5 === 0 ? `₦${n / 1e6}m` : `₦${NUM.format(n)}`);
 const plural = (n: number, one: string) => (n === 1 ? one : `${one}s`);
 
 /** The display font can't place Yoruba tone marks, so those words use a font that can. */
@@ -64,6 +66,58 @@ function Site({ url }: { url?: string }) {
   );
 }
 
+/** Every circle is one school we want to serve. */
+function Sales({ pipeline: p, income }: { pipeline?: Pipeline; income?: Income }) {
+  const total = p?.stages.reduce((t, x) => t + x.value, 0) ?? 0;
+  return (
+    <section className="ch sales" id="sales" data-reveal="" data-b="#ffd9c7" data-f="#2a0f06">
+      {p && (
+        <>
+          <h2>
+            {NUM.format(total)} {plural(total, "school")} on our list.
+          </h2>
+          <p className="big">Each circle is a school we want to serve next. None of them has signed up yet.</p>
+          <ul className="groups">
+            {p.stages.map((x) => (
+              <li key={x.label} className={x.tone}>
+                <div aria-hidden="true">
+                  {Array.from({ length: x.value }, (_, i) => (
+                    <i key={i} style={{ ["--i" as string]: Math.min(i, 60) }} />
+                  ))}
+                </div>
+                <b>{NUM.format(x.value)}</b> <span>{x.label}</span>
+              </li>
+            ))}
+          </ul>
+          {p.note && <p className="lead">{p.note}</p>}
+          <small>
+            {p.source}, {month(p.asOf)}
+          </small>
+        </>
+      )}
+      {income && (
+        <div className="earned">
+          <h3>What has come in so far</h3>
+          <dl>
+            {income.lines.map((x) => (
+              <div key={x.label}>
+                <dt>
+                  {x.label}
+                  <span>{x.covers}</span>
+                </dt>
+                <dd>₦{NUM.format(x.amount)}</dd>
+              </div>
+            ))}
+          </dl>
+          <small>
+            {income.note} {month(income.asOf)}.
+          </small>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function pairs<T>(list: T[]): T[][] {
   return list.flatMap((_, i) => (i % 2 ? [] : [list.slice(i, i + 2)]));
 }
@@ -78,6 +132,7 @@ export default async function DataRoomBriefing() {
   const students = figure("students");
   const schools = figure("schools");
   const teachers = figure("teachers");
+  const authors = figure("sabinote");
 
   if (!mayShow(s, invite.t === 1) || !students || !schools || !teachers) {
     return (
@@ -91,19 +146,20 @@ export default async function DataRoomBriefing() {
       </main>
     );
   }
-  return <Briefing s={s} invite={invite} students={students} schools={schools} teachers={teachers} />;
+  return <Briefing s={s} invite={invite} students={students} schools={schools} teachers={teachers} authors={authors} />;
 }
 
-function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; invite: { n: string; o: string; exp: number; p?: 1 }; students: Figure; schools: Figure; teachers: Figure }) {
+function Briefing({ s, invite, students, schools, teachers, authors }: { s: Snapshot; invite: { n: string; o: string; exp: number; p?: 1 }; students: Figure; schools: Figure; teachers: Figure; authors?: Figure }) {
   const live = s.products.filter((p) => p.stage === "Live").sort((a, b) => Number(b.slug === "paralearn") - Number(a.slug === "paralearn"));
   const soon = s.products.filter((p) => p.stage !== "Live");
   const lead = live.find((p) => p.slug === "paralearn");
   const notes = live.find((p) => p.slug === "sabinote");
   const others = live.filter((p) => p !== lead && p !== notes);
   const n = students.value;
-  const count = `${NUM.format(n)} ${plural(n, "student")}`;
+  const count = `${amount(students).toLowerCase()} ${plural(n, "student")}`;
   const inSchools = `${words(schools.value)} ${plural(schools.value, "school")}`;
-  const image = s.team.find((t) => t.name === s.contact.name)?.image;
+  const face = s.team.find((t) => t.name === s.contact.name);
+  const image = face && portrait(face);
   const mark = `${invite.n}${invite.o ? `, ${invite.o}` : ""}. Confidential. Valid to ${STAMP.format(new Date(invite.exp * 1000))} WAT`;
   const full = invite.p === 1;
   const vouched = featuredPapers(s, full);
@@ -113,6 +169,7 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
     ...(vouched.length ? [["vouched", "Recognition"]] : []),
     ["why", "Why"],
     ["road", "Progress"],
+    ...(s.pipeline || s.income ? [["sales", "Sales"]] : []),
     ["people", "People"],
     ...(s.documents?.length ? [["docs", "Documents"]] : []),
     ["ask", "The round"],
@@ -125,8 +182,8 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
         story={{
           students: n,
           teachers: teachers.value,
-          products: ordered.map((p) => ({ name: p.name.replace(/^(Parakletus|ParaLearn) (?=\S)/, "").replace(/ Systems$/, ""), live: p.stage === "Live" })),
-          funds: s.ask.useOfFunds,
+          products: ordered.map((p) => ({ name: p.short ?? p.name.replace(/^(Parakletus|ParaLearn) (?=\S)/, "").replace(/ Systems$/, ""), live: p.stage === "Live" })),
+          funds: s.ask.useOfFunds.map((u) => ({ label: u.label, pct: u.pct, tag: u.amount ? naira(u.amount) : `${u.pct}%` })),
         }}
       />
       <header>
@@ -156,16 +213,21 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
         <section className="sc" id="top" data-s="0">
           <div>
             <h1>Every dot is a student.</h1>
-            <p className="big">There are {NUM.format(n)} of them. Each one gets their school results through software we built in Port Harcourt. Scroll, and they will show you the company.</p>
+            <p className="big">There are {amount(students).toLowerCase()} of them. Each one gets their school results through software we built in Port Harcourt. Scroll, and they will show you the company.</p>
             <ul className="facts">
               <li>
-                <b>{NUM.format(n)}</b> {plural(n, "student")}
+                <b>
+                  {students.prefix && "~"}
+                  {NUM.format(n)}
+                </b>{" "}
+                {plural(n, "student")}
               </li>
               <li>
                 <b>{NUM.format(schools.value)}</b> {plural(schools.value, "school")}
               </li>
               <li>
                 <b>
+                  {teachers.prefix && "~"}
                   {NUM.format(teachers.value)}
                   {teachers.suffix}
                 </b>{" "}
@@ -182,7 +244,7 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
           <div>
             <h2>Now look at one term.</h2>
             <p className="big">
-              Ten subjects, three scores in each. That is thirty numbers for every student, and {NUM.format(n * 30)} for these {NUM.format(n)}.
+              Ten subjects, three scores in each. That is thirty numbers for every student, and {students.prefix && "about "}{NUM.format(n * 30)} for these {NUM.format(n)}.
             </p>
             <p className="big">Across Nigeria, many schools still add them up by hand. Then they work out grades and positions, and write every report card.</p>
             <small>A worked example. Subjects and scores differ by school.</small>
@@ -217,8 +279,8 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
 
         <section className="sc" data-s="3">
           <div>
-            <h2>{words(teachers.value)} teachers joined them.</h2>
-            <p className="big">The orange dots are teachers on SabiNote. It drafts lesson notes that follow the Nigerian curriculum, so evenings go back to the people who teach.</p>
+            <h2>{teachers.prefix ? `About ${words(teachers.value).toLowerCase()}` : words(teachers.value)} teachers work with them.</h2>
+            <p className="big">The orange dots are teachers in these schools. SabiNote can draft their lesson notes from the Nigerian curriculum, so evenings go back to the people who teach.</p>
             <small>
               {teachers.source}, {month(teachers.asOf)}
               {teachers.suffix === "+" && `. More than ${NUM.format(teachers.value)}.`}
@@ -261,18 +323,24 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
             <div>
               <h2>{notes.name}</h2>
               <p className="big">{notes.summary}</p>
-              <p className="use">
-                {amount(teachers)} {plural(teachers.value, "teacher")}
-              </p>
-              <small>{month(teachers.asOf)}</small>
+              {authors && (
+                <>
+                  <p className="use">
+                    {amount(authors)} {plural(authors.value, "teacher")}
+                  </p>
+                  <small>{month(authors.asOf)}</small>
+                </>
+              )}
               <Site url={notes.url} />
             </div>
             <div>
-              <div className="tt" aria-hidden="true">
-                {Array.from({ length: teachers.value }, (_, i) => (
-                  <i key={i} style={{ ["--i" as string]: Math.min(i, 80) }} />
-                ))}
-              </div>
+              {authors && (
+                <div className="tt" aria-hidden="true">
+                  {Array.from({ length: Math.min(authors.value, 200) }, (_, i) => (
+                    <i key={i} style={{ ["--i" as string]: Math.min(i, 80) }} />
+                  ))}
+                </div>
+              )}
               <img className="shot" src={SHOTS.sabinote.src} alt={SHOTS.sabinote.alt} />
             </div>
           </section>
@@ -408,10 +476,12 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
           </div>
         </section>
 
-        <section className="trio" id="people" data-reveal="" data-b="#141210" data-f="#fff8f0">
+        {(s.pipeline || s.income) && <Sales pipeline={s.pipeline} income={s.income} />}
+
+        <section className={`trio ${s.team.length > 3 ? "quad" : ""}`} id="people" data-reveal="" data-b="#141210" data-f="#fff8f0">
           {s.team.map((t) => (
             <article key={t.name} className="p">
-              {t.image && <img src={t.image} alt="" />}
+              {portrait(t) && <img src={portrait(t)} alt="" />}
               <div className="cap">
                 <b>
                   <Tone text={t.name} />
@@ -422,6 +492,11 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
             </article>
           ))}
         </section>
+        {s.teamNote && (
+          <p className="crew">
+            <Tone text={s.teamNote} />
+          </p>
+        )}
 
         {s.documents && s.documents.length > 0 && (
           <section className="ch docs" id="docs" data-b="#f6f3ff" data-f="#1d1233">
@@ -433,7 +508,7 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
           <div>
             <h2>{s.ask.headline}</h2>
             <p className="big">
-              The same {NUM.format(n)} dots, shared out by percentage.
+              The same {NUM.format(n)} dots, shared out as the money would be.
             </p>
             <ul className="does">
               <li>
@@ -448,13 +523,29 @@ function Briefing({ s, invite, students, schools, teachers }: { s: Snapshot; inv
             <ul className="sr">
               {s.ask.useOfFunds.map((u) => (
                 <li key={u.label}>
-                  {u.label}: {u.pct}%
+                  {u.label}: {u.amount ? `${naira(u.amount)}, ` : ""}
+                  {u.pct}%
                 </li>
               ))}
             </ul>
             {s.ask.note && <small>{s.ask.note}</small>}
           </div>
         </section>
+
+        {s.ask.part && (
+          <section className="ch inside" data-b="#fff3e3" data-f="#1c1007">
+            <h2>{s.ask.part.title}</h2>
+            <dl>
+              {s.ask.part.lines.map((l) => (
+                <div key={l.label}>
+                  <dt>{l.label}</dt>
+                  <dd>{naira(l.amount)}</dd>
+                </div>
+              ))}
+            </dl>
+            {s.ask.part.note && <p className="lead">{s.ask.part.note}</p>}
+          </section>
+        )}
 
         <section className="sc end" data-s="7">
           <div>

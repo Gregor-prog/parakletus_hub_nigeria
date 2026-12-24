@@ -3,7 +3,7 @@
  * Pure types and constants. No imports, so node:test can load it directly.
  */
 
-export type BrandKey = "paralearn" | "penpal-etta" | "publishing" | "trca" | "gsi" | "ijsds";
+export type BrandKey = "paralearn" | "penpal-etta" | "publishing" | "trca" | "gsi" | "hub" | "ijsds";
 
 export const BRANDS: { key: BrandKey; name: string; includes?: string; restricted?: boolean }[] = [
   { key: "paralearn", name: "ParaLearn", includes: "CBT, RMS, SabiNote" },
@@ -11,6 +11,7 @@ export const BRANDS: { key: BrandKey; name: string; includes?: string; restricte
   { key: "publishing", name: "Parakletus Publishing" },
   { key: "trca", name: "TRCA" },
   { key: "gsi", name: "Global South Index" },
+  { key: "hub", name: "Parakletus Hub", includes: "Shared programmes and internal services" },
   // Kept separate: excluded from company roll-ups unless explicitly approved.
   { key: "ijsds", name: "IJSDS", restricted: true },
 ];
@@ -80,7 +81,59 @@ export type ReceiptState =
   | "refunded" // fully refunded
   | "reversed"; // charged back / reversed
 
-export type SourceMode = "manual" | "connected" | "sample";
+// ── company register: portfolio, reported figures, pipeline ───────────
+
+export const INITIATIVE_STATUSES = ["live", "pilot", "building", "proposed", "internal", "unconfirmed"] as const;
+export type InitiativeStatus = (typeof INITIATIVE_STATUSES)[number];
+
+export type Initiative = Common & {
+  name: string;
+  status: InitiativeStatus;
+  market?: string;
+  revenueModel?: string;
+  link?: string;
+  roadmap?: string;
+  milestone?: string; // the last one somebody checked
+  milestoneOn?: string; // YYYY-MM-DD
+  note?: string;
+};
+
+export type FigureGroup = "revenue" | "team" | "target";
+
+/** One dated statement of a figure. A newer row with the same `figure` replaces it and keeps the old one as history. */
+export type ReportedFigure = Common & {
+  figure: string; // e.g. "publishing-writing-services"
+  group: FigureGroup;
+  label: string;
+  value: number; // whole number: naira (not kobo) for money
+  unit: string; // "NGN", "people", "schools"
+  basis: string; // what the number is, e.g. "estimated gross, 2026"
+  asOf: string; // YYYY-MM-DD
+};
+
+export const PIPELINE_STAGES = ["prospect", "qualification", "proposal", "demo", "negotiation", "signed", "onboarding", "paying"] as const;
+export type PipelineStage = (typeof PIPELINE_STAGES)[number] | "unconfirmed" | "excluded";
+export const TIERS = ["hot", "warm", "new", "check"] as const;
+export type Tier = (typeof TIERS)[number];
+
+/** One school, partner or deal. Never holds a phone number, email or contact name. */
+export type Opportunity = Common & {
+  kind: "school" | "partner" | "deal";
+  name: string;
+  city?: string;
+  stage: PipelineStage;
+  tier?: Tier; // schools only
+  calledOn?: string;
+  namedContact: boolean; // whether one is on file, never who
+  proposalSentOn?: string;
+  demoOn?: string;
+  nextAction?: string;
+  nextOn?: string;
+  note?: string;
+};
+
+/** "off": not connected yet, so nothing is shown in its place. */
+export type SourceMode = "manual" | "connected" | "off";
 export type SourceStatus = "ok" | "partial" | "stale" | "failed";
 
 export type SourceEntry = {

@@ -4,9 +4,9 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { FinanceRecord, Milestone } from "./model.ts";
-import { parseCsv, toFinance, toMilestones } from "./csv.ts";
-import { dedupe, effectiveStage, freshness, inScope, milestoneFlags, receiptState, summarise, upcoming } from "./rules.ts";
+import type { FinanceRecord, Initiative, Milestone, Opportunity } from "./model.ts";
+import { parseCsv, toFigures, toFinance, toInitiatives, toMilestones, toOpportunities } from "./csv.ts";
+import { dedupe, effectivePipelineStage, effectiveStage, effectiveStatus, freshness, inScope, latestFigures, milestoneFlags, pipelineSummary, receiptState, summarise, upcoming } from "./rules.ts";
 
 const base = {
   source: "paystack-export",
@@ -169,4 +169,33 @@ test("a sheet nobody has edited is stale even when it was read just now", () => 
   const src = { lastSuccess: "2026-12-23T12:00:00Z", cadenceHours: 24, maxEditAgeHours: 168, status: "ok" as const };
   assert.equal(freshness({ ...src, lastEdited: "2026-12-20T12:00:00Z" }, now), "ok");
   assert.equal(freshness({ ...src, lastEdited: "2026-11-01T12:00:00Z" }, now), "stale");
+});
+
+const rowsOf = (head: string, ...lines: string[]) => parseCsv([head, ...lines].join("\n"));
+const PIPE = "source_id,brand,kind,name,stage,tier,verification,evidence_url,updated_at";
+
+test("a product is live only when someone checked it and there is a link", () => {
+  const { rows } = toInitiatives(rowsOf("source_id,brand,name,status,owner,link,verification,updated_at",
+    "A,paralearn,One,live,CTO,https://example.org,verified,2026-12-01T00:00:00Z", "B,paralearn,Two,live,CTO,https://example.org,unverified,2026-12-01T00:00:00Z", "C,paralearn,Three,live,CTO,,verified,2026-12-01T00:00:00Z"), "p", "2026-12-02T00:00:00Z");
+  assert.deepEqual((rows as Initiative[]).map(effectiveStatus), ["live", "live-unchecked", "live-unchecked"]);
+});
+
+test("a newer row replaces a reported figure and the old one stays as history", () => {
+  const head = "source_id,brand,figure,group,label,value,unit,basis,as_of,updated_at";
+  const { rows } = toFigures(rowsOf(head, "1,hub,people,team,People,5,people,Staff,2026-10-01,2026-10-01T00:00:00Z", "2,hub,people,team,People,6,people,Staff,2026-12-01,2026-12-01T00:00:00Z"), "f", "2026-12-02T00:00:00Z");
+  const views = latestFigures(rows);
+  assert.equal(views.length, 1);
+  assert.equal(views[0].before.length, 1);
+  assert.equal(views[0].now.value, 6);
+});
+
+test("nothing counts as signed or paying without checked evidence", () => {
+  const { rows } = toOpportunities(rowsOf(PIPE, "1,paralearn,school,Example A,signed,,unverified,,2026-12-01T00:00:00Z", "2,paralearn,school,Example B,paying,,verified,https://example.org/r,2026-12-01T00:00:00Z", "3,paralearn,school,Example C,proposal,hot,unverified,,2026-12-01T00:00:00Z"), "s", "2026-12-02T00:00:00Z");
+  assert.deepEqual((rows as Opportunity[]).map(effectivePipelineStage), ["unproven", "paying", "proposal"]);
+  assert.ok(pipelineSummary(rows));
+});
+
+test("a pipeline file that carries contact details is refused whole", () => {
+  for (const col of ["phone", "email", "contact_person"])
+    assert.throws(() => toOpportunities(rowsOf(`${PIPE},${col}`, "1,paralearn,school,Example A,prospect,new,unverified,,2026-12-01T00:00:00Z,x"), "s", "2026-12-02T00:00:00Z"), col);
 });

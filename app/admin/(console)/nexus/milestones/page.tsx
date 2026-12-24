@@ -4,7 +4,7 @@ import { loadRoom } from "@/lib/nexus/data";
 import { STAGES, brandName } from "@/lib/nexus/model";
 import { effectiveStage, inScope, milestoneFlags, stageCounts } from "@/lib/nexus/rules";
 import { PageHead } from "../../../_components/ui";
-import { Banners, FilterBar, NexusTabs, SourceStamp, fmtDay, readFilters, todayWAT } from "../_ui";
+import { Banners, FilterBar, NexusTabs, SourceStamp, fmtDay, isOff, readFilters, todayWAT } from "../_ui";
 
 export const metadata: Metadata = { title: "Product milestones · Nexus" };
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function MilestonesPage({ searchParams }: { searchParams: P
     <>
       <PageHead eyebrow="Nexus · Internal data room" title="Product milestones" lede="One approved register. Done means done with evidence; an issue and its deployment count as one milestone." />
       <NexusTabs active="/nexus/milestones" f={f} access={access} />
-      <Banners synthetic={room.synthetic} devOverride={access.devOverride} sources={room.sources.filter((s) => s.key === "milestone-register")} />
+      <Banners devOverride={access.devOverride} sources={room.sources.filter((s) => s.key === "milestone-register")} />
       <FilterBar
         action="/nexus/milestones"
         f={f}
@@ -68,7 +68,7 @@ export default async function MilestonesPage({ searchParams }: { searchParams: P
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="table-empty">
-                  No milestones match these filters.
+                  {isOff(room.sources, "milestone-register") ? "The milestone register is not connected yet." : "No milestones match these filters."}
                 </td>
               </tr>
             )}
