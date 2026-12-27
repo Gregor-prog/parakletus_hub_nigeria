@@ -22,7 +22,7 @@ export default async function EndedPage({ searchParams }: { searchParams: Promis
   const copy = COPY[r ?? ""] ?? COPY.default;
   return (
     <main className="gate">
-      <i className="gate-dot" aria-hidden="true" />
+      <img className="gate-dot" src="/dataroom/parakletus-logo.png" alt="Parakletus" width="110" height="110" />
       <h1>{copy.title}</h1>
       <p className="big">{copy.body}</p>
       <a className="mail" href="mailto:info@parakletushub.ng">

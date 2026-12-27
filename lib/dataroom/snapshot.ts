@@ -92,7 +92,7 @@ export type Snapshot = {
   products: ProductCard[];
   milestones: Milestone[];
   /** `image` is a picture in /public; `photo` is one in the private files/ folder. */
-  team: { name: string; role: string; bio: string; image?: string; photo?: string }[];
+  team: { name: string; role: string; bio: string; image?: string; photo?: string; linkedin?: string }[];
   documents?: DocFolder[];
   company?: CompanyFact[];
   updates?: Update[];
@@ -231,7 +231,7 @@ export const SAMPLE: Snapshot = {
       image: "/dataroom/olajide.jpg",
     },
     {
-      name: "Ifunaya Udeh",
+      name: "Ifunanya Udeh",
       role: "Product Manager",
       bio: "Owns the roadmap and cross-functional delivery, so every build ships on time and on spec.",
       image: "/dataroom/ifunaya.jpg",
@@ -337,6 +337,7 @@ export function validateSnapshot(raw: unknown): { ok: true; snapshot: Snapshot }
   if (!isArr(s.milestones) || s.milestones.some((m) => !isStr(m?.when) || !isStr(m?.title) || !["done", "now", "next"].includes(m?.state)))
     return no("milestones need when, title and state");
   if (!isArr(s.team) || s.team.some((t) => !isStr(t?.name) || !isStr(t?.role))) return no("team needs name and role");
+  if (s.team.some((t) => t.linkedin !== undefined && (typeof t.linkedin !== "string" || !/^https:\/\/(www\.)?linkedin\.com\/in\/[\w%-]+\/?$/.test(t.linkedin)))) return no("a team linkedin is a https://www.linkedin.com/in/... address");
   if (s.team.some((t) => t.photo !== undefined && (typeof t.photo !== "string" || !/^[a-z0-9][a-z0-9-]*\.(jpg|png)$/.test(t.photo)))) return no("a team photo is a .jpg or .png in files/");
   if (s.documents !== undefined) {
     if (!isArr(s.documents) || s.documents.some((f) => !isStr(f?.folder) || !isArr(f?.items))) return no("documents must be folders with items");

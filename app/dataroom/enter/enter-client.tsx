@@ -46,7 +46,7 @@ export function EnterClient() {
 
   return (
     <div role="status" aria-live="polite">
-      <i className={`gate-dot is-${state}`} aria-hidden="true" />
+      <img className={`gate-dot is-${state}`} src="/dataroom/parakletus-logo.png" alt="Parakletus" width="110" height="110" />
       {state === "checking" && <h1>Opening your private briefing…</h1>}
       {state === "welcome" && <h1>Welcome. Your briefing is ready.</h1>}
       {state === "error" && (

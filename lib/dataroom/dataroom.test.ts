@@ -183,6 +183,8 @@ test("a private team photo opens for any valid link, and the round's amounts are
   const ok = (over: object) => validateSnapshot({ ...SAMPLE, approvedBy: "CEO", ...over }).ok;
   assert.ok(ok({ team }));
   assert.ok(!ok({ team: [{ ...team[0], photo: "../secret.jpg" }] }));
+  assert.ok(ok({ team: [{ ...team[0], linkedin: "https://www.linkedin.com/in/some-one-123/" }] }));
+  for (const linkedin of ["javascript:alert(1)", "https://linkedin.com.example.com/in/x", "http://www.linkedin.com/in/x"]) assert.ok(!ok({ team: [{ ...team[0], linkedin }] }));
   const half = { label: "A", pct: 50, amount: 5 };
   assert.ok(ok({ ask: { ...SAMPLE.ask, useOfFunds: [half, half], part: { title: "Inside A", lines: [{ label: "x", amount: 5 }] } } }));
   assert.ok(!ok({ ask: { ...SAMPLE.ask, useOfFunds: [half, { ...half, amount: -1 }] } }));

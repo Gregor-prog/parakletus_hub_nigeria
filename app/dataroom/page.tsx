@@ -187,7 +187,10 @@ function Briefing({ s, invite, students, schools, teachers, authors }: { s: Snap
         }}
       />
       <header>
-        <span>Parakletus Hub Nigeria</span>
+        <span className="logo">
+          <img src="/dataroom/parakletus-logo.png" alt="" width="40" height="40" />
+          Parakletus Hub Nigeria
+        </span>
         <nav aria-label="Sections">
           {nav.map(([id, label]) => (
             <a key={id} href={`#${id}`} className={id === "docs" ? "keep" : undefined}>
@@ -488,6 +491,15 @@ function Briefing({ s, invite, students, schools, teachers, authors }: { s: Snap
                 </b>
                 <span>{t.role}</span>
                 <i>{t.bio}</i>
+                {s.team.some((x) => x.linkedin) && (
+                  <em>
+                    {t.linkedin && (
+                      <a href={t.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${t.name} on LinkedIn, opens in a new tab`}>
+                        LinkedIn
+                      </a>
+                    )}
+                  </em>
+                )}
               </div>
             </article>
           ))}
