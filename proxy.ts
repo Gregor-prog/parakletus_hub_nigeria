@@ -137,10 +137,25 @@ export function proxy(request: NextRequest) {
   if (site) {
     // Shared files, the signup route and Vercel's own paths are the same on every host.
     if (PUBLIC_FILE.test(pathname) || pathname.startsWith("/api/") || pathname.startsWith("/_")) return NextResponse.next();
-    if (pathname === `/${site}` || pathname.startsWith(`/${site}/`)) return NextResponse.next();
     const url = request.nextUrl.clone();
+    // Keep URLs clean: /trca/register → /register
+    if (pathname === `/${site}` || pathname.startsWith(`/${site}/`)) {
+      url.pathname = pathname.slice(site.length + 1) || "/";
+      return NextResponse.redirect(url);
+    }
     url.pathname = pathname === "/" ? `/${site}` : `/${site}${pathname}`;
     return NextResponse.rewrite(url);
+  }
+
+  // ── <domain>/trca → trca.<domain>, so each site has one address ──
+  // Only on the real domain: previews and localhost keep the plain paths.
+  const root = host.match(/^(?:www\.)?(parakletushub\.com)$/)?.[1];
+  const named = root && !PUBLIC_FILE.test(pathname) && SITES.find((s) => pathname === `/${s}` || pathname.startsWith(`/${s}/`));
+  if (named) {
+    const to = new URL(`https://${named}.${root}`);
+    to.pathname = pathname.slice(named.length + 1) || "/";
+    to.search = request.nextUrl.search;
+    return NextResponse.redirect(to);
   }
 
   return NextResponse.next();

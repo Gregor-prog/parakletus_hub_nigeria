@@ -67,11 +67,11 @@ const subsidiaries = [
   {
     code:    "GSI",
     idx:     "07 // TECH",
-    name:    "GSI Buildathon",
-    tagline: "Global South Index Initiative",
-    desc:    "Our annual remote sprint and collaborative engineering ecosystem, bringing together African builders to design and run research tools for the Global South.",
+    name:    "Global South Index",
+    tagline: "Research discovery and indexing",
+    desc:    "An open index of journals and papers from Africa and the wider Global South, in the languages they were written in. We are building it now, and the waitlist is open.",
     href:    "https://gsi.parakletushub.com",
-    tag:     "LIVE",
+    tag:     "WAITLIST OPEN",
     sector:  "TECHNOLOGY",
   },
 ];
@@ -305,7 +305,9 @@ export default function SubsidiariesPage() {
                 <li><a href="https://ijsds.org" target="_blank" rel="noopener noreferrer">IJSDS</a></li>
                 <li><a href="https://pln.ng" target="_blank" rel="noopener noreferrer">ParaLearn</a></li>
                 <li><a href="https://sabinote.pln.ng" target="_blank" rel="noopener noreferrer">SabiNote</a></li>
-                <li><a href="https://gsi.parakletushub.com" target="_blank" rel="noopener noreferrer">GSI Buildathon</a></li>
+                <li><a href="https://gsi.parakletushub.com" target="_blank" rel="noopener noreferrer">Global South Index</a></li>
+                <li><a href="https://trca.parakletushub.com" target="_blank" rel="noopener noreferrer">The Research Collective Africa</a></li>
+                <li><a href="https://ttc.parakletushub.com" target="_blank" rel="noopener noreferrer">TTC in EdTech</a></li>
               </ul>
             </div>
             <div className="footer__col">
