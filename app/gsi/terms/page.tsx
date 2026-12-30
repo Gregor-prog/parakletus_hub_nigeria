@@ -2,14 +2,17 @@
 
 import React from "react";
 import Link from "next/link";
+import "../gsi.css";
+import { BuildathonFonts } from "../buildathon/fonts";
 
 export default function GsiTermsPage() {
   return (
     <div className="gsi-root">
+      <BuildathonFonts />
       {/* NAV */}
       <nav className="gsi-nav">
         <div className="nav-inner">
-          <Link className="brand" href="/gsi">
+          <Link className="brand" href="/buildathon">
             <img
               src="/gsi-logo.png"
               alt="GSI Buildathon"
@@ -20,7 +23,7 @@ export default function GsiTermsPage() {
             />
           </Link>
           <div className="nav-links" style={{ display: "flex" }}>
-            <Link href="/gsi">← Back to Buildathon</Link>
+            <Link href="/buildathon">← Back to Buildathon</Link>
           </div>
           <a
             className="nav-cta"
@@ -239,7 +242,7 @@ export default function GsiTermsPage() {
         <div className="wrap">
           <div className="foot-grid">
             <div className="foot-brand">
-              <Link className="brand" href="/gsi">
+              <Link className="brand" href="/buildathon">
                 <img
                   src="/gsi-logo.png"
                   alt="GSI Buildathon"
@@ -258,22 +261,22 @@ export default function GsiTermsPage() {
               <h5>Event</h5>
               <ul>
                 <li>
-                  <Link href="/gsi#about">About</Link>
+                  <Link href="/buildathon#about">About</Link>
                 </li>
                 <li>
-                  <Link href="/gsi#challenge">Challenge</Link>
+                  <Link href="/buildathon#challenge">Challenge</Link>
                 </li>
                 <li>
-                  <Link href="/gsi#timeline">Timeline</Link>
+                  <Link href="/buildathon#timeline">Timeline</Link>
                 </li>
                 <li>
-                  <Link href="/gsi#roadmap">Roadmap</Link>
+                  <Link href="/buildathon#roadmap">Roadmap</Link>
                 </li>
                 <li>
-                  <Link href="/gsi#prizes">Prizes</Link>
+                  <Link href="/buildathon#prizes">Prizes</Link>
                 </li>
                 <li>
-                  <Link href="/gsi#faq">FAQ</Link>
+                  <Link href="/buildathon#faq">FAQ</Link>
                 </li>
               </ul>
             </div>
@@ -281,7 +284,7 @@ export default function GsiTermsPage() {
           <div className="foot-bot">
             <span>© 2026 Global South Index · Port Harcourt, Nigeria</span>
             <span>
-              Code of Conduct · Privacy · <Link href="/gsi/terms" style={{ textDecoration: "underline" }}>Terms</Link>
+              Code of Conduct · Privacy · <Link href="/terms" style={{ textDecoration: "underline" }}>Terms</Link>
             </span>
           </div>
         </div>

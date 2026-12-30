@@ -1,0 +1,46 @@
+/* The Research Collective Africa: a typed draft and a mentor's blue pen. */
+.tx {
+  --c-page: #fafafc; --c-card: #fefeff; --c-ink: #14182b; --c-text: #3a3f55; --c-mute: #5b6078;
+  --c-line: #dcdfe9; --c-field: #888da3; --c-brand: #1f3fa8; --c-brand-deep: #142c7c; --c-on-brand: #fbfcff; --c-focus: #8ea6f0;
+}
+.tx-hero { display: grid; gap: 32px 72px; padding-block: clamp(56px, 9vw, 120px) clamp(56px, 8vw, 110px); }
+.tx-hero h1 { font-size: clamp(2.7rem, 1.5rem + 5vw, 5.6rem); max-width: 13ch; }
+.tx-hero h1 span { position: relative; color: var(--c-brand); white-space: nowrap; }
+.tx-hero h1 span::after { content: ""; position: absolute; left: -4%; right: -5%; top: 52%; height: 0.09em; border-radius: 1em; background: var(--c-brand); rotate: -3deg; transform-origin: 0 50%; }
+.tx-act { margin-top: 28px !important; display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; }
+@media (min-width: 980px) { .tx-hero { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); align-items: end; min-height: min(calc(100svh - 69px), 760px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .tx-hero h1 span::after { animation: tx-strike 0.6s 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes tx-strike { from { transform: scaleX(0); } }
+}
+
+.tq { background: #e9ecf6; }
+.tq-stage { display: grid; gap: 64px; max-width: 1240px; margin-inline: auto; padding: 72px var(--gut); }
+.tq h2 { font-size: 1.35rem; letter-spacing: -0.01em; color: var(--c-brand); }
+.tq-text { margin-top: 18px !important; max-width: 20ch !important; font: 600 clamp(2.1rem, 1.1rem + 4.6vw, 5rem) / 1.16 var(--ld-sans); letter-spacing: -0.03em; color: var(--c-ink); text-wrap: balance; }
+.tq ins { color: var(--c-brand); text-decoration: none; }
+.tq del { color: #6b7088; text-decoration: line-through; text-decoration-color: var(--c-brand); text-decoration-thickness: 0.07em; }
+.tq-note { margin-top: 30px !important; max-width: 34ch !important; font: 400 clamp(1.3rem, 1.1rem + 0.9vw, 1.9rem) / 1.4 var(--ld-hand), cursive; color: var(--c-brand); }
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 480px) {
+  .tq { height: calc((var(--steps) * 80 + 60) * 1vh); }
+  .tq-stage { position: sticky; top: 0; height: 100vh; height: 100svh; align-items: center; padding-block: 80px 24px; }
+  .tq-round { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
+  .tq-round.is-on { opacity: 1; visibility: visible; transition: opacity 0.35s; }
+  .tq-note { opacity: 0; transform: translateY(8px); transition: opacity 0.5s 0.35s, transform 0.5s 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  .is-on .tq-note { opacity: 1; transform: none; }
+}
+
+.tx-ways { padding-block: clamp(76px, 10vw, 140px) clamp(56px, 7vw, 96px); scroll-margin-top: 40px; }
+.tx-ways > h2 { margin-bottom: clamp(24px, 4vw, 48px); }
+.tx-ways article { display: grid; gap: 14px clamp(32px, 6vw, 96px); padding-block: clamp(28px, 4vw, 48px); border-top: 1px solid var(--c-line); }
+.tx-ways article > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
+.tx-ways h3 { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.3rem); }
+.tx-ways strong { font-size: 1.1rem; font-weight: 650; color: var(--c-mute); }
+.tx-ways .ld-link { margin-top: 10px; }
+.tx-free { background: var(--c-brand); color: #e8edfc; border-radius: 14px; border: 0 !important; padding-inline: clamp(20px, 3.4vw, 44px); margin-inline: calc(clamp(20px, 3.4vw, 44px) * -0.5); }
+.tx-free h3, .tx-free strong, .tx-free .ld-link { color: #fbfcff; }
+@media (min-width: 820px) { .tx-ways article { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .tx-ways article > div:first-child { flex-direction: column; justify-content: start; } }
+
+.tx-vision { background: #14182b; color: #e4e7f3; padding-block: clamp(80px, 11vw, 150px); }
+.tx-vision h2 { color: #b9c6f3; font-size: 1.35rem; letter-spacing: -0.01em; }
+.tx-vision p { margin-top: 20px; max-width: 24ch; color: #fbfcff; font-size: clamp(1.9rem, 1.2rem + 3vw, 3.7rem); font-weight: 650; line-height: 1.16; letter-spacing: -0.025em; }
