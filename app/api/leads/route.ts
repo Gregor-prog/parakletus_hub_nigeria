@@ -7,12 +7,13 @@ import { readLead } from "@/lib/leads/validate";
 /** Signups from gsi., trca. and ttc. — one route, told apart by `brand`. */
 
 const MAX_BYTES = 16_000;
+const NOT_YET = `This form can't save signups yet. Please send your details to ${CONTACT_EMAIL} and we'll add you.`;
 const TRY_LATER = `We couldn't save that just now. Please try again in a minute, or write to ${CONTACT_EMAIL}.`;
 
 export async function POST(req: Request) {
   // The form also works before (or without) JavaScript; then the answer is a small page.
   const plain = !(req.headers.get("content-type") ?? "").includes("application/json");
-  const answer = (status: number, data: { ok?: true; confirmed?: boolean; error?: string; errors?: object }, title = "Almost there") => {
+  const answer = (status: number, data: { ok?: true; confirmed?: boolean; error?: string; errors?: object; byEmail?: true }, title = "Almost there") => {
     if (!plain) return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
     const text = data.error ?? "";
     return new Response(
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
 
   if (!leadsReady()) {
     console.error("[leads] BREVO_API_KEY is not set, so nothing can be saved");
-    return answer(503, { error: TRY_LATER });
+    return answer(503, { error: NOT_YET, byEmail: true });
   }
 
   const { captured, confirmed } = await captureLead(brand, lead);

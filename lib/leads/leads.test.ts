@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BRANDS } from "./brands.ts";
-import { confirmationMail, teamMail } from "./mail.ts";
+import { confirmationMail, selfMailto, teamMail } from "./mail.ts";
 import { tooMany } from "./throttle.ts";
 import { greetingName, readLead, validEmail } from "./validate.ts";
 
@@ -54,4 +54,13 @@ test("repeat posts are slowed, then allowed again", () => {
   assert.equal(tooMany("k", 2, 1000, 1), false);
   assert.equal(tooMany("k", 2, 1000, 2), true);
   assert.equal(tooMany("k", 2, 1000, 1001), false);
+});
+
+test("answers can be sent by email when the form can't save them", () => {
+  const { lead } = readLead(BRANDS.gsi, { ...base, notes: "", organisation: "A & B = ?" });
+  const link = selfMailto(BRANDS.gsi, lead, "team@example.org");
+  const q = new URLSearchParams(link.split("?")[1]);
+  assert.ok(link.startsWith("mailto:team@example.org?"));
+  assert.match(q.get("body") ?? "", /Name: Ada Obi\r\nEmail: ada@uni\.edu\.ng\r\nType: Researcher\r\nOrganisation: A & B = \?/);
+  assert.match(q.get("body") ?? "", /News by email: No/);
 });

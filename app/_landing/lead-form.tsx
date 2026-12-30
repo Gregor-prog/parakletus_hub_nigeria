@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { BrandKey } from "@/lib/leads/brands";
-import { BRANDS } from "@/lib/leads/brands";
+import { BRANDS, CONTACT_EMAIL } from "@/lib/leads/brands";
+import { selfMailto } from "@/lib/leads/mail";
 import type { Errors } from "@/lib/leads/validate";
 import { readLead } from "@/lib/leads/validate";
 
@@ -36,6 +37,7 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
   const [kind, setKind] = useState(startKind);
   const [errors, setErrors] = useState<Errors>({});
   const [problem, setProblem] = useState("");
+  const [mailto, setMailto] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ email: string; confirmed: boolean } | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -69,6 +71,7 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
     const checked = readLead(brand, body);
     setErrors(checked.errors);
     setProblem("");
+    setMailto("");
     const first = Object.keys(checked.errors)[0];
     if (first) {
       form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
@@ -77,9 +80,12 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
     setBusy(true);
     try {
       const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; confirmed?: boolean; error?: string; errors?: Errors };
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; confirmed?: boolean; error?: string; errors?: Errors; byEmail?: boolean };
       if (res.ok && out.ok) setDone({ email: checked.lead.email, confirmed: Boolean(out.confirmed) });
-      else {
+      else if (out.byEmail) {
+        setProblem("This form can't save signups yet. Your answers are ready to send by email instead.");
+        setMailto(selfMailto(brand, checked.lead, CONTACT_EMAIL));
+      } else {
         setErrors(out.errors ?? {});
         setProblem(out.error ?? "We couldn't save that just now. Please try again in a minute.");
       }
@@ -191,6 +197,15 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
       <p className="lf-problem" role="alert">
         {problem}
       </p>
+      {mailto && (
+        <p>
+          <a className="ld-btn" href={mailto}>
+            Send by email
+          </a>
+          <br />
+          Or write to us at {CONTACT_EMAIL}.
+        </p>
+      )}
       <p className="lf-privacy">
         {brand.privacy} They are stored with Brevo, our email provider. To have them deleted, reply to any of our emails.
       </p>

@@ -24,6 +24,15 @@ export function confirmationMail(brand: Brand, lead: Lead) {
   };
 }
 
+/** The visitor's own answers as an email to us, for when the form can't save them. */
+export function selfMailto(brand: Brand, lead: Lead, to: string) {
+  const kind = brand.kinds?.options.find((k) => k.value === lead.kind)?.label ?? "";
+  const picks = lead.picks.map((p) => brand.picks?.options.find((o) => o.value === p)?.label ?? p).join(", ");
+  const rows = [["Name", lead.name], ["Email", lead.email], ["Type", kind], ["Interested in", picks], ["Organisation", lead.organisation], ["Country", lead.country], ["Languages", lead.languages], ["Phone", lead.phone], ["Message", lead.notes], ["News by email", lead.consent ? `Yes. ${brand.consent}` : "No"]];
+  const body = rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\r\n");
+  return `mailto:${to}?subject=${encodeURIComponent(`${brand.short}: ${brand.button}`)}&body=${encodeURIComponent(body)}`;
+}
+
 export function teamMail(brand: Brand, lead: Lead, at: string) {
   const kind = brand.kinds?.options.find((k) => k.value === lead.kind)?.label ?? "";
   const picks = lead.picks.map((p) => brand.picks?.options.find((o) => o.value === p)?.label ?? p).join(", ");
