@@ -595,13 +595,13 @@ export default function Home() {
               <div className="sol__icon" style={{ width: "auto", height: "24px", display: "flex", alignItems: "center", background: "transparent", border: "none", padding: 0 }}>
                 <img src="/gsi-logo.png" alt="GSI Logo" style={{ height: "100%", width: "auto", objectFit: "contain" }} />
               </div>
-              <span className="sol__tag">BUILDATHON INITIATIVE</span>
+              <span className="sol__tag">WAITLIST OPEN</span>
             </div>
             <p className="sol__desc">
-              The GSI Buildathon is our annual remote sprint and collaborative engineering ecosystem, bringing together African builders to design and run research tools for the Global South.
+              An open index of journals and papers from Africa and the wider Global South, in the languages they were written in. We are building it now, and the waitlist is open.
             </p>
             <div className="sol__foot" style={{ marginTop: "auto" }}>
-              <span className="sol__more">Browse GSI Platform →</span>
+              <span className="sol__more">Join the waitlist →</span>
             </div>
           </a>
 
@@ -801,7 +801,9 @@ export default function Home() {
                 <li><a href="https://pln.ng" target="_blank" rel="noopener noreferrer">ParaLearn</a></li>
                 <li><a href="https://sabinote.pln.ng" target="_blank" rel="noopener noreferrer">SabiNote</a></li>
                 <li><a href="https://ijsds.org" target="_blank" rel="noopener noreferrer">IJSDS Journal</a></li>
-                <li><a href="https://gsi.parakletushub.com" target="_blank" rel="noopener noreferrer">GSI Buildathon</a></li>
+                <li><a href="https://gsi.parakletushub.com" target="_blank" rel="noopener noreferrer">Global South Index</a></li>
+                <li><a href="https://trca.parakletushub.com" target="_blank" rel="noopener noreferrer">The Research Collective Africa</a></li>
+                <li><a href="https://ttc.parakletushub.com" target="_blank" rel="noopener noreferrer">TTC in EdTech</a></li>
                 <li><a href="#solutions">Ayọ̀lọ̀ (Roadmap)</a></li>
               </ul>
             </div>
