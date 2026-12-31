@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ALERTS_ON, alertTeam } from "@/lib/leads/alert";
 import type { BrandKey } from "@/lib/leads/brands";
 import { BRANDS, CONTACT_EMAIL } from "@/lib/leads/brands";
 import { selfMailto } from "@/lib/leads/mail";
@@ -80,9 +81,12 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
     setBusy(true);
     try {
       const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; confirmed?: boolean; error?: string; errors?: Errors; byEmail?: boolean };
-      if (res.ok && out.ok) setDone({ email: checked.lead.email, confirmed: Boolean(out.confirmed) });
-      else if (out.byEmail) {
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; told?: boolean; confirmed?: boolean; error?: string; errors?: Errors; byEmail?: boolean };
+      if (res.ok && out.ok) {
+        // Saved, but Brevo wouldn't email the team, so tell them another way.
+        if (out.told === false) void alertTeam(brand, checked.lead);
+        setDone({ email: checked.lead.email, confirmed: Boolean(out.confirmed) });
+      } else if (out.byEmail) {
         setProblem("We couldn't save that just now. Your answers are ready to send by email instead.");
         setMailto(selfMailto(brand, checked.lead, CONTACT_EMAIL));
       } else {
@@ -207,7 +211,7 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
         </p>
       )}
       <p className="lf-privacy">
-        {brand.privacy} They are stored with Brevo, our email provider. To have them deleted, reply to any of our emails.
+        {brand.privacy} They are stored with Brevo, our email provider{ALERTS_ON && ", and may reach our team through EmailJS"}. To have them deleted, reply to any of our emails.
       </p>
     </form>
   );
