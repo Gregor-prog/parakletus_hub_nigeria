@@ -142,7 +142,7 @@ async function send(brand: Brand, to: string[], replyTo: string, mail: { subject
  * Saves the lead and tells the team. It counts as captured if either of those worked, because the
  * team's email carries every answer. The confirmation goes out only once it is captured.
  */
-export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured: boolean; confirmed: boolean; ref: string }> {
+export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured: boolean; told: boolean; confirmed: boolean; ref: string }> {
   const at = new Date().toISOString();
   const team = notifyTo();
   // Which step Brevo refused and its status number, nothing more: safe to show, and enough to start from.
@@ -157,7 +157,7 @@ export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured:
     store(brand, lead, at).then(() => true, log("store")),
     send(brand, team, lead.email, teamMail(brand, lead, at)).then(() => true, log("team email")),
   ]);
-  if (!stored && !told) return { captured: false, confirmed: false, ref: refused.join(" ") };
+  if (!stored && !told) return { captured: false, told, confirmed: false, ref: refused.join(" ") };
   const confirmed = await send(brand, [lead.email], team[0], confirmationMail(brand, lead)).then(() => true, log("confirmation"));
-  return { captured: true, confirmed, ref: refused.join(" ") };
+  return { captured: true, told, confirmed, ref: refused.join(" ") };
 }

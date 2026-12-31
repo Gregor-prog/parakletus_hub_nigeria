@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { alertParams } from "./alert.ts";
 import { BRANDS } from "./brands.ts";
 import { confirmationMail, selfMailto, teamMail } from "./mail.ts";
 import { tooMany } from "./throttle.ts";
@@ -63,4 +64,13 @@ test("answers can be sent by email when the form can't save them", () => {
   assert.ok(link.startsWith("mailto:team@example.org?"));
   assert.match(q.get("body") ?? "", /Name: Ada Obi\r\nEmail: ada@uni\.edu\.ng\r\nType: Researcher\r\nOrganisation: A & B = \?/);
   assert.match(q.get("body") ?? "", /News by email: No/);
+});
+
+test("the stand-in alert fills the template it borrows", () => {
+  const { lead } = readLead(BRANDS.ttc, { ...base, kind: "teacher", picks: ["ai"], phone: "0800" });
+  const params = alertParams(BRANDS.ttc, lead, "2026-12-31T00:00:00Z");
+  assert.deepEqual(Object.keys(params), ["username", "Email", "message"]);
+  assert.equal(params.username, "Ada Obi (TTC signup)");
+  assert.equal(params.Email, "ada@uni.edu.ng");
+  for (const want of ["New TTC signup", "Using AI", "0800", "don't add them"]) assert.ok(params.message.includes(want), want);
 });
