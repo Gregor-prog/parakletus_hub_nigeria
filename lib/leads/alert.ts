@@ -15,24 +15,31 @@ const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY?.trim();
 /** The form says so when answers may pass through EmailJS. */
 export const ALERTS_ON = Boolean(SERVICE && TEMPLATE && PUBLIC_KEY);
 
-export function alertParams(brand: Brand, lead: Lead, at: string) {
+export function alertParams(brand: Brand, lead: Lead, at: string, saved: boolean) {
   const mail = teamMail(brand, lead, at);
-  return { username: `${lead.name} (${brand.short} signup)`, Email: lead.email, message: `${mail.subject}\n\n${mail.text}` };
+  const note = saved ? "" : `NOT SAVED IN BREVO. Please add this person to "${brand.list}" by hand.\n\n`;
+  return { username: `${lead.name} (${brand.short} signup${saved ? "" : ", not saved"})`, Email: lead.email, message: `${note}${mail.subject}\n\n${mail.text}` };
 }
 
-/** Never throws: the signup is already saved, so the visitor has nothing to do about a missed alert. */
-export async function alertTeam(brand: Brand, lead: Lead) {
-  if (!ALERTS_ON) return;
+/**
+ * True once EmailJS has taken it. Never throws. For a saved signup a missed alert is not the visitor's
+ * problem; for one Brevo couldn't save, this email is the only copy, so the form waits for the answer.
+ */
+export async function alertTeam(brand: Brand, lead: Lead, saved: boolean): Promise<boolean> {
+  if (!ALERTS_ON) return false;
   try {
     const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ service_id: SERVICE, template_id: TEMPLATE, user_id: PUBLIC_KEY, template_params: alertParams(brand, lead, new Date().toISOString()) }),
+      body: JSON.stringify({ service_id: SERVICE, template_id: TEMPLATE, user_id: PUBLIC_KEY, template_params: alertParams(brand, lead, new Date().toISOString(), saved) }),
       // Still goes out if they close the page straight after signing up.
       keepalive: true,
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) console.warn(`Team alert not sent: ${res.status}`);
+    return res.ok;
   } catch {
     console.warn("Team alert not sent");
+    return false;
   }
 }

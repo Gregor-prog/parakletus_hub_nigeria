@@ -81,12 +81,15 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
     setBusy(true);
     try {
       const res = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; told?: boolean; confirmed?: boolean; error?: string; errors?: Errors; byEmail?: boolean };
+      const out = (await res.json().catch(() => ({}))) as { ok?: boolean; told?: boolean; confirmed?: boolean; error?: string; errors?: Errors };
       if (res.ok && out.ok) {
         // Saved, but Brevo wouldn't email the team, so tell them another way.
-        if (out.told === false) void alertTeam(brand, checked.lead);
+        if (out.told === false) void alertTeam(brand, checked.lead, true);
         setDone({ email: checked.lead.email, confirmed: Boolean(out.confirmed) });
-      } else if (out.byEmail) {
+      } else if (res.status >= 500 && (await alertTeam(brand, checked.lead, false))) {
+        // Not saved, but the team has every answer by email.
+        setDone({ email: checked.lead.email, confirmed: false });
+      } else if (res.status >= 500) {
         setProblem("We couldn't save that just now. Your answers are ready to send by email instead.");
         setMailto(selfMailto(brand, checked.lead, CONTACT_EMAIL));
       } else {

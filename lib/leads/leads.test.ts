@@ -68,9 +68,13 @@ test("answers can be sent by email when the form can't save them", () => {
 
 test("the stand-in alert fills the template it borrows", () => {
   const { lead } = readLead(BRANDS.ttc, { ...base, kind: "teacher", picks: ["ai"], phone: "0800" });
-  const params = alertParams(BRANDS.ttc, lead, "2026-12-31T00:00:00Z");
+  const params = alertParams(BRANDS.ttc, lead, "2026-12-31T00:00:00Z", true);
   assert.deepEqual(Object.keys(params), ["username", "Email", "message"]);
   assert.equal(params.username, "Ada Obi (TTC signup)");
   assert.equal(params.Email, "ada@uni.edu.ng");
   for (const want of ["New TTC signup", "Using AI", "0800", "don't add them"]) assert.ok(params.message.includes(want), want);
+  assert.ok(!params.message.includes("NOT SAVED"));
+  const lost = alertParams(BRANDS.ttc, lead, "2026-12-31T00:00:00Z", false);
+  assert.equal(lost.username, "Ada Obi (TTC signup, not saved)");
+  assert.match(lost.message, /^NOT SAVED IN BREVO\. Please add this person to "TTC enquiries" by hand\.\n\nNew TTC signup/);
 });
