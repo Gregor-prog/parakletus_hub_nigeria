@@ -6,7 +6,7 @@ import { DATAROOM_COOKIE, verifyInvite } from "@/lib/dataroom/invite";
 /**
  * Host-based routing (Next 16 "proxy", formerly middleware; runs on Node).
  *
- *   gsi.<domain>    →  /gsi
+ *   gsi.<domain>    →  /gsi/*   (and the same for trca. and ttc.)
  *   admin.<domain>  →  /admin/*   (signed-in only, except /login)
  *   <domain>/admin  →  404        (the console only exists on its subdomain)
  *   dataroom.<domain> → /dataroom/* (investor data room; a valid invite cookie
@@ -16,6 +16,9 @@ import { DATAROOM_COOKIE, verifyInvite } from "@/lib/dataroom/invite";
  * Locally: http://gsi.localhost:3002, http://admin.localhost:3002 and
  * http://dataroom.localhost:3002
  */
+
+/** Public landing pages with a subdomain of their own: app/<name>. */
+const SITES = ["gsi", "trca", "ttc"];
 
 // Public files (logos, favicon) are served as-is on every host.
 const PUBLIC_FILE = /\.[a-z0-9]+$/i;
@@ -129,11 +132,30 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url, { status: 404 });
   }
 
-  // ── gsi.<domain> ────────────────────────────────────────────────
-  if (host.startsWith("gsi.localhost") || host.startsWith("gsi.")) {
+  // ── gsi., trca. and ttc.<domain> ────────────────────────────────
+  const site = SITES.find((s) => host.startsWith(`${s}.`));
+  if (site) {
+    // Shared files, the signup route and Vercel's own paths are the same on every host.
+    if (PUBLIC_FILE.test(pathname) || pathname.startsWith("/api/") || pathname.startsWith("/_")) return NextResponse.next();
     const url = request.nextUrl.clone();
-    if (url.pathname === "/") url.pathname = "/gsi";
+    // Keep URLs clean: /trca/register → /register
+    if (pathname === `/${site}` || pathname.startsWith(`/${site}/`)) {
+      url.pathname = pathname.slice(site.length + 1) || "/";
+      return NextResponse.redirect(url);
+    }
+    url.pathname = pathname === "/" ? `/${site}` : `/${site}${pathname}`;
     return NextResponse.rewrite(url);
+  }
+
+  // ── <domain>/trca → trca.<domain>, so each site has one address ──
+  // Only on the real domain: previews and localhost keep the plain paths.
+  const root = host.match(/^(?:www\.)?(parakletushub\.com)$/)?.[1];
+  const named = root && !PUBLIC_FILE.test(pathname) && SITES.find((s) => pathname === `/${s}` || pathname.startsWith(`/${s}/`));
+  if (named) {
+    const to = new URL(`https://${named}.${root}`);
+    to.pathname = pathname.slice(named.length + 1) || "/";
+    to.search = request.nextUrl.search;
+    return NextResponse.redirect(to);
   }
 
   return NextResponse.next();

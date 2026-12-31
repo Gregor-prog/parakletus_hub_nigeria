@@ -1056,3 +1056,25 @@ a.nxr-chip:hover, .nxr-chip.is-active { border-color: var(--c-grove-mid); }
 .nxr-list--deals .muted { display: block; font-size: 13.5px; }
 .nxr-list--deals .nxr-chip { flex: none; }
 @media (max-width: 760px) { .nxr-stages { grid-template-columns: repeat(4, 1fr); } .nxr-stages li:nth-child(5) { border-left: 0; } .nxr-stages li:nth-child(n+5) { border-top: 1px solid var(--c-line); } .nxr-income dl > div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ── TRCA and TTC programmes ── */
+.pe { display: grid; gap: 40px; margin-top: 28px; }
+.pe-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.pe-tabs [aria-pressed="true"] { background: var(--c-ink); color: var(--c-paper); border-color: var(--c-ink); }
+.pe section { display: grid; gap: 10px; justify-items: start; }
+.pe h2 { margin: 0; font-family: var(--f-display); font-size: 1.4rem; }
+.pe section > p { margin: 0; }
+.pe details { width: 100%; background: var(--c-card); border: 1px solid var(--c-line); border-radius: 12px; }
+.pe summary { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 4px 20px; padding: 16px 20px; cursor: pointer; list-style: none; }
+.pe summary::-webkit-details-marker { display: none; }
+.pe summary span { color: var(--c-ink-mute); }
+.pe-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 20px; padding: 8px 20px 22px; }
+.pe-wide, .pe-ticks { grid-column: 1 / -1; }
+.pe textarea.field__input { height: auto; padding-block: 12px; line-height: 1.5; resize: vertical; }
+.pe-ticks { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.pe-ticks label { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.pe-ticks input { width: 20px; height: 20px; accent-color: var(--c-grove); }
+.pe-remove { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--bad); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pe-save { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 0; background: var(--c-paper); border-top: 1px solid var(--c-line); }
+.pe-save p { margin: 0; }
+@media (max-width: 640px) { .pe summary { grid-template-columns: 1fr; } }
