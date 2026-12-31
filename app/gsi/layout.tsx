@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "../_landing/landing.css";
 import "./home.css";
-import { tight, tightExt } from "../_landing/fonts";
+import { anek } from "./fonts";
+import { Visits } from "../_landing/visits";
 
 const description = "An open index of journals and papers from Africa and the wider Global South, in the languages they were written in. We're building it now. Join the waitlist.";
 
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
+export const viewport: Viewport = { themeColor: "#f2f6f2" };
+
 export default function GsiLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${tight.variable} ${tightExt.variable}`} style={{ display: "contents" }}>{children}</div>;
+  return <div className={anek.variable} style={{ display: "contents" }}>{children}<Visits /></div>;
 }

@@ -17,9 +17,10 @@ test("a good lead is tidied and accepted", () => {
 test("each form asks for what it needs", () => {
   assert.ok(readLead(BRANDS.gsi, { ...base, kind: "journal" }).errors.organisation);
   assert.ok(readLead(BRANDS.gsi, { ...base, kind: "admin" }).errors.kind);
-  assert.ok(readLead(BRANDS.trca, { ...base, picks: [] }).errors.picks);
-  assert.ok(readLead(BRANDS.trca, { ...base, picks: ["other"] }).errors.picks);
-  assert.deepEqual(readLead(BRANDS.trca, { ...base, picks: "webinars" }).lead.picks, ["webinars"]);
+  assert.ok(readLead(BRANDS.trca, { ...base, kind: "institution" }).errors.organisation);
+  for (const kind of ["webinar", "training", "community"]) assert.deepEqual(readLead(BRANDS.trca, { ...base, kind }).errors, {});
+  assert.deepEqual(readLead(BRANDS.trca, { ...base, kind: "webinar", picks: "methods" }).lead.picks, ["methods"]);
+  assert.deepEqual(readLead(BRANDS.trca, { ...base, kind: "webinar", picks: ["other"] }).lead.picks, []);
   assert.deepEqual(readLead(BRANDS.ttc, { ...base, kind: "teacher", picks: [] }).errors, {});
 });
 

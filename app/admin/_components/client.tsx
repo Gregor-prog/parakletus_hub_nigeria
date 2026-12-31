@@ -60,6 +60,7 @@ export function SideNav({ products, grants, onNavigate }: { products: NavProduct
       <ul>
         {item("/", "Overview")}
         {item("/connections", "Connections")}
+        {item("/programmes", "TRCA and TTC")}
       </ul>
       <p className="side__heading">Products</p>
       <ul>

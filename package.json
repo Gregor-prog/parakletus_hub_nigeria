@@ -8,9 +8,10 @@
     "start": "next start -p 3001",
     "lint": "eslint",
     "admin:credentials": "node scripts/admin-credentials.mjs",
-    "test": "node --test lib/nexus/rules.test.ts lib/dataroom/dataroom.test.ts lib/leads/leads.test.ts"
+    "test": "node --test lib/nexus/rules.test.ts lib/dataroom/dataroom.test.ts lib/leads/leads.test.ts lib/programmes/programmes.test.ts"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "bcryptjs": "3.0.2",
     "next": "16.2.6",
     "react": "19.2.4",

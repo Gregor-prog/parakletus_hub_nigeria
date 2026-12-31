@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { BRANDS } from "@/lib/leads/brands";
-import { Foot, HomeLink, Join, Top } from "../../_landing/shell";
+import { Nav } from "../../_landing/nav";
+import { Foot, HomeLink, Join } from "../../_landing/shell";
+import { Mark } from "../mark";
 
 export const metadata: Metadata = {
   title: "Ask TTC in EdTech about training",
@@ -12,16 +14,16 @@ export default async function EnquirePage({ searchParams }: { searchParams: Prom
   const kind = BRANDS.ttc.kinds?.options.find((k) => k.value === as)?.value;
   return (
     <div className="ld cx">
-      <Top brand="ttc" logo="TTC in EdTech" />
-      <main>
-        <Join brand="ttc" id="enquire" title="Ask us about training" solo kind={kind}>
-          <p>Practical training for teachers in AI, teaching methods, assessment and school data.</p>
+      <Nav name="Teacher Training Course in EdTech" logo={<Mark />} links={[]} cta={{ href: "/", label: "About TTC" }} />
+      <main id="main">
+        <Join brand="ttc" id="enquire" title="Put your name on it" solo kind={kind}>
+          <p>Practical digital and AI training for teachers and school leaders. Register your interest, ask for training at your school, or ask about sponsoring teachers.</p>
           <p>
             <HomeLink className="ld-link">Read about TTC first</HomeLink>
           </p>
         </Join>
       </main>
-      <Foot brand="ttc" />
+      <Foot brand="ttc" by="The Teacher Training Course in EdTech is part of the ParaLearn ecosystem, from Parakletus Hub Nigeria." />
     </div>
   );
 }
