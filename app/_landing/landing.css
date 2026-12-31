@@ -27,12 +27,6 @@
 .ld-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--c-brand); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 .ld-link:hover { color: var(--c-brand-deep); }
 
-.ld-top { position: sticky; top: 0; z-index: 20; background: var(--c-page); border-bottom: 1px solid var(--c-line); }
-.ld-top > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
-.ld-top .ld-btn { min-height: 44px; padding: 8px 18px; font-size: 16px; }
-@media (max-width: 359px) { .ld-top .ld-btn { padding-inline: 12px; font-size: 15px; } .ld-top img { width: 116px; height: auto; } }
-.ld-name { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; font-size: 1.1rem; line-height: 1.1; letter-spacing: -0.02em; color: var(--c-ink); }
-
 .ld-foot { border-top: 1px solid var(--c-line); padding-block: 36px 44px; font-size: 16px; }
 .ld-foot > div { display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: center; justify-content: space-between; }
 .ld-foot ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
@@ -78,20 +72,48 @@
 .lf-done h3 { font-size: clamp(1.7rem, 1.4rem + 1.2vw, 2.3rem); }
 .lf-done strong { color: var(--c-ink); overflow-wrap: anywhere; }
 
-/* A full screen that holds still while it is scrolled through */
-.sf { background: var(--c-deep); color: var(--c-on-deep); }
-.sf-stage { position: relative; min-height: 100svh; display: grid; align-items: center; overflow: hidden; }
-.sf canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sf-captions { position: relative; margin-inline: auto; padding: 24px var(--gut); display: grid; gap: 36px; max-width: 760px; }
-.sf h2, .sf h3 { color: var(--c-on-deep); }
-.sf p { margin-top: 14px; font-size: clamp(1.1rem, 1.02rem + 0.4vw, 1.3rem); }
-@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 480px) {
-  .sf { height: calc((var(--steps) * 90 + 60) * 1vh); }
-  .sf-stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0; }
-  .sf-captions > * { grid-area: 1 / 1; opacity: 0; transform: translateY(14px); transition: opacity 0.3s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
-  .sf-captions > .is-on { opacity: 1; transform: none; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .lf-done svg path { stroke-dasharray: 1; animation: lf-tick 0.6s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
   @keyframes lf-tick { from { stroke-dashoffset: 1; } }
 }
+
+/* Scenes: the page holds still and the scroll moves the picture. Off (a plain section) without
+   JavaScript, on very short screens, and for people who ask for less motion. */
+.sc-stage { position: relative; }
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-height: 480px) {
+  .sc { height: calc((var(--steps) * var(--screens) + 1) * 100vh); height: calc((var(--steps) * var(--screens) + 1) * 100svh); }
+  .sc-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+}
+
+/* Questions */
+.ld-faq { display: grid; gap: 0; }
+.ld-faq details { border-top: 2px solid currentColor; }
+.ld-faq details:last-child { border-bottom: 2px solid currentColor; }
+.ld-faq summary { display: flex; justify-content: space-between; gap: 24px; align-items: baseline; min-height: 64px; padding-block: 18px; cursor: pointer; list-style: none; font: 700 clamp(1.15rem, 1.05rem + 0.5vw, 1.45rem) / 1.3 var(--ld-head, var(--ld-sans)); color: var(--c-ink); }
+.ld-faq summary::-webkit-details-marker { display: none; }
+.ld-faq summary::after { content: "+"; flex: none; font-size: 1.5em; line-height: 0.8; }
+.ld-faq details[open] summary::after { content: "\2212"; }
+.ld-faq details > p { padding-bottom: 26px; }
+.ld-skip { position: absolute; left: -9999px; }
+.ld-skip:focus { left: 12px; top: 12px; z-index: 50; padding: 12px 18px; background: var(--c-ink); color: var(--c-page); }
+
+/* The bar */
+.nv { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: clamp(16px, 2.4vw, 36px); min-height: 72px; padding: 8px var(--gut); background: var(--nv-bg, var(--c-page)); color: var(--c-ink); }
+.nv-name { display: inline-flex; align-items: center; min-height: 48px; margin-right: auto; color: inherit; }
+.nv-links { display: flex; gap: clamp(16px, 2vw, 32px); }
+.nv-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 16px; white-space: nowrap; text-decoration: underline transparent; text-underline-offset: 6px; text-decoration-thickness: 2px; transition: text-decoration-color 0.2s; }
+.nv-links a:hover { text-decoration-color: currentColor; }
+.nv-cta { display: inline-flex; align-items: center; min-height: 46px; padding: 8px 20px; background: var(--c-brand); color: var(--c-on-brand); font-weight: 700; font-size: 16px; white-space: nowrap; transition: background-color 0.2s; }
+.nv-cta:hover { background: var(--c-brand-deep); }
+.nv-menu { display: none; }
+.nv-menu summary { display: grid; align-content: center; gap: 7px; width: 48px; height: 48px; padding: 0 10px; cursor: pointer; list-style: none; }
+.nv-menu summary::-webkit-details-marker { display: none; }
+.nv-menu i { height: 3px; background: currentColor; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.nv-menu[open] i:first-child { transform: translateY(5px) rotate(45deg); }
+.nv-menu[open] i:last-child { transform: translateY(-5px) rotate(-45deg); }
+.nv-menu nav { position: absolute; left: 0; right: 0; top: 100%; display: grid; padding: 8px var(--gut) 28px; background: var(--nv-bg, var(--c-page)); border-bottom: 3px solid var(--c-ink); }
+.nv-menu nav a { display: flex; align-items: center; min-height: 60px; border-top: 2px solid var(--c-ink); font: 700 1.4rem/1.2 var(--ld-head, var(--ld-sans)); }
+@media (max-width: 1099px) { .nv-links { display: none; } .nv-menu { display: block; margin-right: -10px; } }
+@media (max-width: 420px) { .nv-cta { padding-inline: 14px; } }
+@media (max-width: 359px) { .nv-cta:has(+ .nv-menu) { display: none; } }
+.ld-credit { flex-basis: 100%; margin-top: 14px !important; max-width: 80ch !important; font-size: 14px; line-height: 1.55; opacity: 0.86; }

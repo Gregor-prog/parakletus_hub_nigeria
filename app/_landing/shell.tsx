@@ -13,28 +13,11 @@ export function HomeLink({ className, children }: { className?: string; children
   );
 }
 
-export function Top({ brand, logo, cta, href }: { brand: BrandKey; logo: React.ReactNode; cta?: string; href?: string }) {
-  return (
-    <header className="ld-top">
-      <div className="ld-wrap">
-        <a href={HOME} className="ld-name" aria-label={`${BRANDS[brand].name}, home`}>
-          {logo}
-        </a>
-        {cta && (
-          <a href={href} className="ld-btn">
-            {cta}
-          </a>
-        )}
-      </div>
-    </header>
-  );
-}
-
-export function Foot({ brand, links = [] }: { brand: BrandKey; links?: { href: string; label: string }[] }) {
+export function Foot({ brand, by, links = [], credit }: { brand: BrandKey; by?: string; links?: { href: string; label: string }[]; credit?: string }) {
   return (
     <footer className="ld-foot">
       <div className="ld-wrap">
-        <p>{BRANDS[brand].name} is a Parakletus Hub Nigeria initiative.</p>
+        <p>{by ?? `${BRANDS[brand].name} is a Parakletus Hub Nigeria initiative.`}</p>
         <ul>
           {[...links, { href: "https://parakletushub.com", label: "Parakletus Hub" }, { href: `mailto:${CONTACT_EMAIL}`, label: "Email us" }].map((l) => (
             <li key={l.href}>
@@ -42,8 +25,21 @@ export function Foot({ brand, links = [] }: { brand: BrandKey; links?: { href: s
             </li>
           ))}
         </ul>
+        {credit && <p className="ld-credit">{credit}</p>}
       </div>
     </footer>
+  );
+}
+
+const FEE_NOTE = "Proposed, awaiting approval";
+
+/** Says out loud that a fee or date is not final yet. Nothing at all once it is confirmed. */
+export function Proposed({ standing, children = "Proposed" }: { standing: "proposed" | "confirmed"; children?: string }) {
+  if (standing === "confirmed") return null;
+  return (
+    <span className="ld-proposed" title={FEE_NOTE}>
+      {children}
+    </span>
   );
 }
 

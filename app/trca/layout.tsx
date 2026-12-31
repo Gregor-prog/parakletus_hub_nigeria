@@ -1,23 +1,23 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
+import type { Metadata, Viewport } from "next";
 import "../_landing/landing.css";
 import "./trca.css";
-import { tight } from "../_landing/fonts";
+import { ojuju, schibsted } from "./fonts";
+import { Visits } from "../_landing/visits";
 
-/** The mentor's handwriting. SIL Open Font License. */
-const hand = localFont({ src: "../_landing/fonts/kalam-latin.woff2", variable: "--ld-hand", display: "swap", preload: false });
-
-const description = "Free monthly webinars, paid training and mentorship for researchers across Africa. Register your interest.";
+const description = "Free monthly webinars, a 10-day research course, mentorship and a community for students, researchers and academics across Africa.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://trca.parakletushub.com"),
-  title: "The Research Collective Africa: learn research with other people",
+  title: "The Research Collective Africa: better research, together",
   description,
+  icons: { icon: "/trca/icon.svg" },
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: "The Research Collective Africa", title: "Nobody should have to learn research alone", description, url: "/" },
+  openGraph: { type: "website", siteName: "The Research Collective Africa", title: "Better research, together", description, url: "/" },
   twitter: { card: "summary_large_image" },
 };
 
+export const viewport: Viewport = { themeColor: "#ffc42e" };
+
 export default function TrcaLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`${tight.variable} ${hand.variable}`} style={{ display: "contents" }}>{children}</div>;
+  return <div className={`${ojuju.variable} ${schibsted.variable}`} style={{ display: "contents" }}>{children}<Visits /></div>;
 }

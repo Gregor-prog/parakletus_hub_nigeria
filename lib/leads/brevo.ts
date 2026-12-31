@@ -125,7 +125,7 @@ async function store(brand: Brand, lead: Lead, at: string) {
   await check(await call("POST", "contacts", { email: lead.email, attributes, listIds: lead.consent ? [list, news] : [list], updateEnabled: true }), "contact");
 }
 
-async function send(brand: Brand, to: string[], replyTo: string, mail: { subject: string; html: string; text: string }) {
+async function send(brand: Brand, lead: Lead, to: string[], replyTo: string, mail: { subject: string; html: string; text: string }) {
   const res = await call("POST", "smtp/email", {
     sender: { email: process.env.LEADS_SENDER_EMAIL || "hello@parakletushub.com", name: brand.name },
     to: to.map((email) => ({ email })),
@@ -133,7 +133,8 @@ async function send(brand: Brand, to: string[], replyTo: string, mail: { subject
     subject: mail.subject,
     htmlContent: mail.html,
     textContent: mail.text,
-    tags: [`${brand.key}-signup`],
+    // Read by the outreach workflow: which site, and which of its calls to action.
+    tags: [`${brand.key}-signup`, ...(lead.kind ? [`${brand.key}-${lead.kind}`] : [])],
   });
   await check(res, "email");
 }
@@ -155,9 +156,9 @@ export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured:
   };
   const [stored, told] = await Promise.all([
     store(brand, lead, at).then(() => true, log("store")),
-    send(brand, team, lead.email, teamMail(brand, lead, at)).then(() => true, log("team email")),
+    send(brand, lead, team, lead.email, teamMail(brand, lead, at)).then(() => true, log("team email")),
   ]);
   if (!stored && !told) return { captured: false, told, confirmed: false, ref: refused.join(" ") };
-  const confirmed = await send(brand, [lead.email], team[0], confirmationMail(brand, lead)).then(() => true, log("confirmation"));
+  const confirmed = await send(brand, lead, [lead.email], team[0], confirmationMail(brand, lead)).then(() => true, log("confirmation"));
   return { captured: true, told, confirmed, ref: refused.join(" ") };
 }

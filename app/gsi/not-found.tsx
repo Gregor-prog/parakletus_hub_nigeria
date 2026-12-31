@@ -1,11 +1,12 @@
 import { Logo } from "./logo";
-import { Foot, HomeLink, Top } from "../_landing/shell";
+import { Nav } from "../_landing/nav";
+import { Foot, HomeLink } from "../_landing/shell";
 
 export default function GsiNotFound() {
   return (
     <div className="ld gx">
-      <Top brand="gsi" logo={<Logo />} />
-      <main className="ld-wrap gx-lost">
+      <Nav name="Global South Index" logo={<Logo />} links={[]} cta={{ href: "/", label: "About GSI" }} />
+      <main id="main" className="gx-none">
         <h1>This page isn&rsquo;t in the index.</h1>
         <p className="ld-lede">The address may have changed, or it was never here.</p>
         <p>

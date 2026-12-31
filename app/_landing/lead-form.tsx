@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@vercel/analytics";
 import { useEffect, useId, useRef, useState } from "react";
 import { ALERTS_ON, alertTeam } from "@/lib/leads/alert";
 import type { BrandKey } from "@/lib/leads/brands";
@@ -9,11 +10,16 @@ import type { Errors } from "@/lib/leads/validate";
 import { readLead } from "@/lib/leads/validate";
 
 const KIND_EVENT = "lead-kind";
+const NAME_EVENT = "lead-name";
+
+/** Carries a name typed further up the page down to the form. */
+export const giveName = (name: string) => window.dispatchEvent(new CustomEvent(NAME_EVENT, { detail: name }));
+export const giveKind = (kind: string) => window.dispatchEvent(new CustomEvent(KIND_EVENT, { detail: kind }));
 
 /** A link down to the form that also picks who is asking. Without JavaScript it is a plain link. */
 export function KindLink({ kind, href, className, children }: { kind: string; href: string; className?: string; children: React.ReactNode }) {
   return (
-    <a href={href} className={className} onClick={() => window.dispatchEvent(new CustomEvent(KIND_EVENT, { detail: kind }))}>
+    <a href={href} className={className} onClick={() => giveKind(kind)}>
       {children}
     </a>
   );
@@ -56,12 +62,24 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
         if (box) box.checked = true;
       } else setKind(v);
     };
+    const named = (e: Event) => {
+      const box = form.current?.querySelector<HTMLInputElement>('input[name="name"]');
+      if (box) box.value = (e as CustomEvent<string>).detail.slice(0, 100);
+    };
     window.addEventListener(KIND_EVENT, pick);
-    return () => window.removeEventListener(KIND_EVENT, pick);
+    window.addEventListener(NAME_EVENT, named);
+    return () => {
+      window.removeEventListener(KIND_EVENT, pick);
+      window.removeEventListener(NAME_EVENT, named);
+    };
   }, [key]);
 
   useEffect(() => {
-    if (done) thanks.current?.focus();
+    if (!done) return;
+    thanks.current?.focus();
+    // Which brand and which kind of person, never who.
+    if (process.env.NEXT_PUBLIC_ANALYTICS === "1") track("signup", { brand: key, kind: kind || "general" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per signup
   }, [done]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
