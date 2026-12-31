@@ -83,7 +83,7 @@ export function LeadForm({ brand: key, kind: startKind = "" }: { brand: BrandKey
       const out = (await res.json().catch(() => ({}))) as { ok?: boolean; confirmed?: boolean; error?: string; errors?: Errors; byEmail?: boolean };
       if (res.ok && out.ok) setDone({ email: checked.lead.email, confirmed: Boolean(out.confirmed) });
       else if (out.byEmail) {
-        setProblem("This form can't save signups yet. Your answers are ready to send by email instead.");
+        setProblem("We couldn't save that just now. Your answers are ready to send by email instead.");
         setMailto(selfMailto(brand, checked.lead, CONTACT_EMAIL));
       } else {
         setErrors(out.errors ?? {});
