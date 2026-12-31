@@ -55,27 +55,10 @@ export function useScene<T extends HTMLElement>(draw: (p: number, root: T, still
       window.removeEventListener("resize", wake);
       root.removeEventListener("wake", wake);
       motion.removeEventListener("change", wake);
-      tone(root, null);
     };
   }, [lead]);
   return ref;
 }
-
-/**
- * What lies under the site header: `dark` turns its text white, `bare` keeps it
- * ink, `open` lets the drawing run behind it. `ground` is the colour the header
- * takes, so nothing scrolls through its text; null gives it back its own. Several
- * scenes share a page, so only the one that set it can clear it.
- */
-let owner: HTMLElement | null = null;
-export function tone(from: HTMLElement, value: "dark" | "bare" | "open" | null, ground = "transparent") {
-  const nav = document.querySelector<HTMLElement>("[data-nav]");
-  if (!nav || (!value && owner !== from)) return;
-  owner = value ? from : null;
-  if (value) { nav.dataset.tone = value; nav.style.setProperty("--under", ground); } else delete nav.dataset.tone;
-}
-/** Is this element behind the header right now? */
-export const underHeader = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top < 40 && r.bottom > 40; };
 
 // ── Camera ──────────────────────────────────────────────────────────────────
 /** Looks at (x, y) in the drawing, `s` pixels to the unit, turned by `r` degrees. */
@@ -96,14 +79,6 @@ export function dive(wide: Shot, close: Shot, t: number): Shot {
   const s = wide.s * (close.s / wide.s) ** g;
   const k = ((1 - g) * wide.s) / s;
   return { s, r: wide.r + (close.r - wide.r) * g, x: close.x - (close.x - wide.x) * k, y: close.y - (close.y - wide.y) * k };
-}
-
-/** Rise out of one close shot, cross over at the height of `low`, and fall into the next. */
-export function hop(a: Shot, b: Shot, low: number, t: number): Shot {
-  const across = glide((t - 0.24) / 0.52);
-  const straight = Math.log(a.s) + (Math.log(b.s) - Math.log(a.s)) * t;
-  const s = Math.exp(straight - (Math.log(a.s * b.s) / 2 - Math.log(low)) * Math.sin(Math.PI * t) ** 2);
-  return { s, r: a.r + (b.r - a.r) * across, x: a.x + (b.x - a.x) * across, y: a.y + (b.y - a.y) * across };
 }
 
 export function show(el: HTMLElement, opacity: number, y = 0) {

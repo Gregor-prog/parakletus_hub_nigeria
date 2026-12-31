@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import LeafForm from "./_components/leaf-form";
 import LeafStory from "./_components/leaf-story";
-import Site from "./_components/site";
+import Site, { share } from "./_components/site";
 import { TEAM } from "./_components/team";
 
-export const metadata: Metadata = {
-  title: "Parakletus Hub Nigeria",
-  description: "We stand beside whoever is holding the pen: software for schools, publishing for writers and support for research, from Port Harcourt.",
-};
+export const metadata = share(
+  "Parakletus Hub Nigeria",
+  "Nobody should do this alone. Software and training for schools, publishing for writers and support for research, from Port Harcourt.",
+);
 
 export default function Home() {
   return (

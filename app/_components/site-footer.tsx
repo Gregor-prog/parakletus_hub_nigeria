@@ -1,11 +1,8 @@
 import Link from "next/link";
+import { BRANDS } from "./brands";
 import Mark from "./mark";
 
-const MAKE = [
-  ["ParaLearn", "https://pln.ng"], ["SabiNote", "https://sabinote.pln.ng"],
-  ["Parakletus Publishing", "https://www.parakletuspublishing.com.ng"],
-  ["IJSDS Journal", "https://ijsds.org"], ["GSI Buildathon", "https://gsi.parakletushub.com"],
-];
+const MAKE = BRANDS.map((b) => [b.name, b.href]);
 const SOCIAL = [
   ["Telegram", "https://t.me/parakletus_ng"], ["Facebook", "https://www.facebook.com/dparakletus"],
   ["Twitter", "https://www.twitter.com/parakletus_ng"], ["Instagram", "https://www.instagram.com/parakletus_ng"],

@@ -24,22 +24,22 @@ export const HEADS = [[435, 527, 32], [566, 549, 32]] as const;
 const leaf = (id: string, stem: [number, number], tip: [number, number], left: number, right: number, notch: number, colour: string): Leaf =>
   ({ id, stem, tip, left, right, notch, colour });
 
-/** The five that are products, in the order the story visits them. */
+/** The seven you can visit, in the order the story visits them: schools, then writers, then researchers. */
 export const PRODUCTS: Leaf[] = [
   leaf("paralearn", [376, 372], [300, 205], 42, 42, 36, "#641bc4"),
   leaf("sabinote", [350, 496], [173, 423], 40, 42, 30, "#0b5cc2"),
+  leaf("ttc", [351, 591], [198, 655], 34, 33, 34, "#f6a9bc"),
   leaf("publishing", [618, 504], [868, 478], 56, 56, 66, "#bd4508"),
   leaf("ijsds", [574, 406], [672, 173], 58, 60, 62, "#c8182b"),
-  leaf("gsi", [513, 256], [375, 97], 47, 49, 0, "#13793a"),
+  leaf("trca", [604, 602], [777, 677], 38, 36, 36, "#ffc42e"),
+  leaf("gsi", [513, 256], [375, 97], 47, 49, 0, "#1a6e28"),
 ];
 export const OTHERS: Leaf[] = [
-  leaf("next", [604, 602], [777, 677], 38, 36, 36, "#ffbf2f"),
   leaf("teal-top", [553, 200], [592, 85], 27, 27, 0, "#0fa7bd"),
   leaf("green-right", [695, 355], [835, 292], 33, 33, 0, "#3aae45"),
-  leaf("teal-left", [351, 591], [198, 655], 34, 33, 34, "#0fa7bd"),
-  leaf("green-low", [231, 536], [90, 600], 34, 33, 0, "#3aae45"),
+  leaf("green-low", [231, 536], [90, 600], 34, 33, 0, "#0fa7bd"),
   leaf("green-high", [258, 346], [137, 270], 30, 30, 0, "#3aae45"),
-  leaf("yellow-small", [464, 376], [425, 290], 21, 21, 10, "#ffbf2f"),
+  leaf("yellow-small", [464, 376], [425, 290], 21, 21, 10, "#ffc42e"),
   leaf("green-bud", [466, 476], [427, 425], 14, 14, 0, "#3aae45"),
 ];
 
@@ -71,30 +71,3 @@ export function veins(l: Leaf) {
   return d;
 }
 export const seat = (l: Leaf) => `translate(${l.stem[0]} ${l.stem[1]}) rotate(${((frame(l).angle * 180) / Math.PI).toFixed(2)})`;
-
-/** The camera position where a leaf covers a W by H screen, lying along the screen's long side. */
-export function inside(l: Leaf, W: number, H: number) {
-  const { length: L, angle } = frame(l);
-  const upright = H > W;
-  const [long, short] = upright ? [H, W] : [W, H];
-  const edge = (k: number) => {
-    // half-width of the narrower side at u, from the same curve as `outline`
-    const h = Math.min(l.left, l.right) * 1.36;
-    return Array.from({ length: 41 }, (_, i) => {
-      const t = i / 40, m = 1 - t;
-      return [3 * m * m * t * L * 0.26 + 3 * m * t * t * L * 0.74 + t ** 3 * L, 3 * m * t * h * k] as const;
-    });
-  };
-  const line = edge(1);
-  const u = l.notch ? (l.notch + L) / 2 : L / 2;
-  let s = Math.max(long / L, 1);
-  for (; s < 400; s *= 1.03) {
-    const hw = long / 2 / s, hh = short / 2 / s;
-    if (u - hw > l.notch && line.every(([x, y]) => Math.abs(x - u) > hw + L / 40 || y > hh)) break;
-  }
-  // The leaf has no right way up, so turn whichever way is shorter
-  let r = (-angle * 180) / Math.PI + (upright ? 90 : 0);
-  while (r > 90) r -= 180;
-  while (r < -90) r += 180;
-  return { s: s * 1.04, r, x: l.stem[0] + Math.cos(angle) * u, y: l.stem[1] + Math.sin(angle) * u };
-}

@@ -7,7 +7,7 @@ import Mark from "./mark";
 
 const LINKS = [["What we make", "/subsidiaries"], ["About", "/about"]] as const;
 
-/** The header of every public page. Over a full-screen leaf it turns white (`data-tone`, set by the scene). */
+/** The header of every public page. */
 export default function SiteNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);

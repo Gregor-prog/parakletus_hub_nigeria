@@ -1,20 +1,22 @@
-"use client";
-
 import type { CSSProperties } from "react";
-import { toPanel } from "./stack";
+import { PrintedLeaf } from "./prints";
+import { frame, type Leaf } from "./tree";
 
-/** Seven leaves standing in a row. Each one is a button to its panel. */
-export default function LeafRow({ leaves }: { leaves: { name: string; colour: string; panel: number; soon?: string; lang?: string }[] }) {
+/** The brands' leaves standing in a row. Each one is a link to its part of the page. */
+export default function LeafRow({ leaves }: { leaves: { name: string; leaf: Leaf; to: string; soon?: string; lang?: string }[] }) {
   return (
     <ul className="lr">
-      {leaves.map((l, i) => (
-        <li key={l.name} style={{ "--leaf": l.colour, "--i": i } as CSSProperties}>
-          <button type="button" onClick={() => toPanel(l.panel)}>
-            <svg viewBox="0 0 100 230" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 C-14 62 -14 160 44 230 L50 196 L56 230 C114 160 114 62 50 0Z" /></svg>
-            <span lang={l.lang}>{l.name}{l.soon && <small> {l.soon}</small>}</span>
-          </button>
-        </li>
-      ))}
+      {leaves.map(({ name, leaf, to, soon, lang }, i) => {
+        const { length: L } = frame(leaf), w = Math.max(leaf.left, leaf.right);
+        return (
+          <li key={name} style={{ "--i": i } as CSSProperties}>
+            <a href={`#${to}`}>
+              <svg viewBox={`${-w} ${-L} ${2 * w} ${L}`} preserveAspectRatio="none" aria-hidden="true"><g transform="rotate(-90)"><PrintedLeaf l={leaf} name="row" /></g></svg>
+              <span lang={lang}>{name}{soon && <small> {soon}</small>}</span>
+            </a>
+          </li>
+        );
+      })}
     </ul>
   );
 }
