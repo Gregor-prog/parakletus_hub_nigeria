@@ -7,9 +7,10 @@ import type { Lead } from "./validate";
  * Parakletus Publishing's contact form uses, so it carries a name, a reply address and a message.
  * EmailJS only takes requests from a browser, and its keys are public by design.
  */
-const SERVICE = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-const TEMPLATE = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+// Trimmed: a value pasted into Vercel can bring a tab with it, and EmailJS then says "not found".
+const SERVICE = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID?.trim();
+const TEMPLATE = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID?.trim();
+const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY?.trim();
 
 /** The form says so when answers may pass through EmailJS. */
 export const ALERTS_ON = Boolean(SERVICE && TEMPLATE && PUBLIC_KEY);
