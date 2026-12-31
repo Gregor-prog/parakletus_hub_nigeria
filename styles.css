@@ -273,7 +273,7 @@ ul { list-style: none; padding: 0; margin: 0; }
   background: var(--c-ember);
 }
 
-/* Center rail with sliding pill */
+/* Center rail; the page you are on sits in a pill */
 .nav__rail {
   position: relative;
   justify-self: center;
@@ -284,24 +284,6 @@ ul { list-style: none; padding: 0; margin: 0; }
   border-radius: 999px;
   background: rgba(46, 28, 6, 0.04);
   border: 1px solid rgba(216, 205, 180, 0.3);
-}
-.nav__pill {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  height: auto;
-  background: linear-gradient(180deg, #FFFFFF, #FFF6E6);
-  border-radius: 999px;
-  box-shadow:
-    0 1px 0 rgba(255,255,255,0.8) inset,
-    0 4px 14px -6px rgba(178, 82, 15, 0.25),
-    0 1px 3px rgba(46, 28, 6, 0.06);
-  transition:
-    transform 0.32s cubic-bezier(0.34, 1.36, 0.64, 1),
-    width 0.32s cubic-bezier(0.34, 1.36, 0.64, 1),
-    opacity 0.2s ease;
-  pointer-events: none;
 }
 .nav__link {
   position: relative;
@@ -319,6 +301,13 @@ ul { list-style: none; padding: 0; margin: 0; }
 }
 .nav__link.is-active,
 .nav__link:hover { color: var(--c-ink); }
+.nav__link.is-active {
+  background: linear-gradient(180deg, #FFFFFF, #FFF6E6);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.8) inset,
+    0 4px 14px -6px rgba(178, 82, 15, 0.25),
+    0 1px 3px rgba(46, 28, 6, 0.06);
+}
 
 /* Right cluster: status + CTA */
 .nav__right {
@@ -350,13 +339,9 @@ ul { list-style: none; padding: 0; margin: 0; }
   border-radius: 50%;
   background: var(--c-green);
   flex-shrink: 0;
-  box-shadow: 0 0 0 0 rgba(31, 138, 91, 0.5);
-  animation: liveDot 2.2s ease-out infinite;
-}
-@keyframes liveDot {
-  0% { box-shadow: 0 0 0 0 rgba(31, 138, 91, 0.55); }
-  70% { box-shadow: 0 0 0 8px rgba(31, 138, 91, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(31, 138, 91, 0); }
+  /* No endless pulse here: anything moving inside the header makes the browser
+     blur the page behind it again, 60 times a second. The clock shows it is live. */
+  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.18);
 }
 .nav__status-label { font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
 .nav__status-sep { opacity: 0.35; }
@@ -482,7 +467,6 @@ ul { list-style: none; padding: 0; margin: 0; }
   border-radius: 999px;
   border: 1px solid var(--c-line);
   align-self: flex-start;
-  backdrop-filter: blur(6px);
   width: fit-content;
 }
 .hero__chip-dot {
@@ -595,13 +579,11 @@ ul { list-style: none; padding: 0; margin: 0; }
   background: rgba(0,0,0,0.4);
   padding: 6px 10px;
   border-radius: 999px;
-  backdrop-filter: blur(8px);
 }
 
 .stage__card {
   position: absolute;
-  background: rgba(255,255,255,0.92);
-  backdrop-filter: blur(20px) saturate(140%);
+  background: rgba(255,255,255,0.96);
   border: 1px solid rgba(255,255,255,0.6);
   border-radius: var(--radius);
   padding: 16px 18px;
@@ -1573,6 +1555,10 @@ ul { list-style: none; padding: 0; margin: 0; }
   from { opacity: 0; transform: translateY(28px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+/* The first words on a page only move: text that starts invisible shows up late */
+@keyframes hRise {
+  from { transform: translateY(28px); }
+}
 @keyframes hStageReveal {
   from { opacity: 0; transform: translateY(48px) scale(0.972); }
   to   { opacity: 1; transform: translateY(0)    scale(1); }
@@ -1580,8 +1566,8 @@ ul { list-style: none; padding: 0; margin: 0; }
 
 /* Sequenced reveals: chip → title → row → stage → strip */
 .hero__chip  { animation: hFadeIn       0.60s var(--ease-expo) 0.08s both; }
-.hero__title { animation: hFadeUp       0.80s var(--ease-expo) 0.22s both; }
-.hero__row   { animation: hFadeUp       0.72s var(--ease-expo) 0.48s both; }
+.hero__title { animation: hRise         0.80s var(--ease-expo) both; }
+.hero__row   { animation: hRise         0.90s var(--ease-expo) 0.08s both; }
 .stage       { animation: hStageReveal  0.90s var(--ease-expo) 0.70s both; }
 .hero__strip { animation: hFadeIn       0.60s var(--ease-expo) 1.05s both; }
 
@@ -1594,6 +1580,10 @@ ul { list-style: none; padding: 0; margin: 0; }
     transform 0.72s var(--ease-expo);
 }
 .reveal--visible { opacity: 1; transform: translateY(0); }
+.about-hero .reveal, .subs-hero .reveal { opacity: 1; transform: none; animation: hRise 0.8s var(--ease-expo) both; }
+
+/* Loops run only while they are on screen (see site-nav.tsx) */
+[data-loop]:not([data-playing]) * { animation-play-state: paused !important; }
 
 .reveal[data-delay="1"] { transition-delay: 0.07s; }
 .reveal[data-delay="2"] { transition-delay: 0.15s; }
@@ -1602,7 +1592,7 @@ ul { list-style: none; padding: 0; margin: 0; }
 .reveal[data-delay="5"] { transition-delay: 0.39s; }
 .reveal[data-delay="6"] { transition-delay: 0.47s; }
 
-/* ─── Nav CTA — light-sweep shimmer every 4 s ──────────────────── */
+/* ─── Nav CTA — light sweep, once on arrival and again on hover ─── */
 .nav__cta::before {
   content: '';
   position: absolute;
@@ -1617,12 +1607,17 @@ ul { list-style: none; padding: 0; margin: 0; }
     transparent 70%
   );
   pointer-events: none;
-  animation: ctaSweep 4s ease 3.5s infinite;
+  opacity: 0;
+  animation: ctaSweep 0.7s ease 2.5s;
 }
+.nav__cta:hover::before { animation: ctaSweepHover 0.7s ease; }
 @keyframes ctaSweep {
-  0%, 83%, 100% { transform: translateX(-40%); opacity: 0; }
-  84%           { opacity: 1; }
-  99%           { transform: translateX(420%); opacity: 1; }
+  0%   { transform: translateX(-40%); opacity: 1; }
+  100% { transform: translateX(420%); opacity: 1; }
+}
+@keyframes ctaSweepHover {
+  0%   { transform: translateX(-40%); opacity: 1; }
+  100% { transform: translateX(420%); opacity: 1; }
 }
 
 /* ─── Scroll progress bar — snappier fill ──────────────────────── */
@@ -1667,10 +1662,18 @@ ul { list-style: none; padding: 0; margin: 0; }
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ─── Parallax layers (transform applied inline via JS) ─────────── */
-.hero__sun,
-.hero__grain {
-  will-change: transform;
+/* ─── Parallax: the browser ties it to the scroll itself, no script ─ */
+@keyframes drift { to { transform: translateY(var(--drift)); } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero__sun, .hero__grain {
+      animation: drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 1000px;
+    }
+    .hero__sun { --drift: 150px; }
+    .hero__grain { --drift: 80px; }
+  }
 }
 
 /* ─── Hamburger button ──────────────────────────────────────────── */
@@ -1800,7 +1803,7 @@ ul { list-style: none; padding: 0; margin: 0; }
 
 /* ─── prefers-reduced-motion ────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .hero__chip, .hero__title, .hero__row, .stage, .hero__strip {
+  .hero__chip, .hero__title, .hero__row, .stage, .hero__strip, .about-hero .reveal, .subs-hero .reveal {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
