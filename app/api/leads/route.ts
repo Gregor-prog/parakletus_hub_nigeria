@@ -13,7 +13,7 @@ const TRY_LATER = `We couldn't save that just now. Please try again in a minute,
 export async function POST(req: Request) {
   // The form also works before (or without) JavaScript; then the answer is a small page.
   const plain = !(req.headers.get("content-type") ?? "").includes("application/json");
-  const answer = (status: number, data: { ok?: true; confirmed?: boolean; error?: string; errors?: object; byEmail?: true }, title = "Almost there") => {
+  const answer = (status: number, data: { ok?: true; confirmed?: boolean; error?: string; errors?: object; byEmail?: true; ref?: string }, title = "Almost there") => {
     if (!plain) return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
     const text = data.error ?? "";
     return new Response(
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     return answer(503, { error: NOT_YET, byEmail: true });
   }
 
-  const { captured, confirmed } = await captureLead(brand, lead);
-  if (!captured) return answer(502, { error: TRY_LATER });
-  return answer(200, { ok: true, confirmed, error: plain ? brand.done.text : undefined }, brand.done.title);
+  const { captured, confirmed, ref } = await captureLead(brand, lead);
+  if (!captured) return answer(502, { error: TRY_LATER, byEmail: true, ref });
+  return answer(200, { ok: true, confirmed, ref: ref || undefined, error: plain ? brand.done.text : undefined }, brand.done.title);
 }

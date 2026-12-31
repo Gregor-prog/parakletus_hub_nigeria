@@ -23,7 +23,16 @@ export const leadsReady = () => Boolean(process.env.BREVO_API_KEY);
 
 const notifyTo = () => (process.env.LEADS_NOTIFY_TO || CONTACT_EMAIL).split(",").map((e) => e.trim()).filter(Boolean);
 
-async function call(method: "GET" | "POST", path: string, body?: unknown) {
+/** Brevo allows about ten contact requests a second, so a refusal for speed is waited out. */
+async function call(method: "GET" | "POST", path: string, body?: unknown): Promise<Response> {
+  for (let tries = 1; ; tries++) {
+    const res = await once(method, path, body);
+    if (res.status !== 429 || tries === 4) return res;
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+}
+
+function once(method: "GET" | "POST", path: string, body?: unknown) {
   return fetch(`${API}/${path}`, {
     method,
     headers: { accept: "application/json", "api-key": process.env.BREVO_API_KEY ?? "", "content-type": "application/json" },
@@ -33,10 +42,22 @@ async function call(method: "GET" | "POST", path: string, body?: unknown) {
   });
 }
 
-async function must<T>(res: Response, what: string): Promise<T> {
-  if (!res.ok) throw new Error(`Brevo ${what}: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
-  return (await res.json()) as T;
+class Refused extends Error {
+  constructor(
+    what: string,
+    readonly status: number,
+    detail: string,
+  ) {
+    super(`Brevo ${what}: ${status} ${detail.slice(0, 300)}`);
+  }
 }
+
+async function check(res: Response, what: string) {
+  if (!res.ok) throw new Refused(what, res.status, await res.text().catch(() => ""));
+  return res;
+}
+
+const must = async <T>(res: Response, what: string) => (await (await check(res, what)).json()) as T;
 
 type Named = { id: number; name: string };
 
@@ -52,11 +73,16 @@ async function all(path: "contacts/lists" | "contacts/folders", key: "lists" | "
 }
 
 async function prepare(brand: Brand) {
-  const [lists] = await Promise.all([
-    all("contacts/lists", "lists"),
-    // Brevo answers 400 when a field already exists, which is what we want.
-    ...TEXT_FIELDS.map((name) => call("POST", `contacts/attributes/normal/${name}`, { type: "text" })),
-  ]);
+  // One at a time, and only what is missing: a burst here is refused by Brevo.
+  const { attributes = [] } = await must<{ attributes?: { name: string }[] }>(await call("GET", "contacts/attributes"), "fields");
+  const known = new Set(attributes.map((a) => a.name));
+  for (const name of TEXT_FIELDS) {
+    if (known.has(name)) continue;
+    const res = await call("POST", `contacts/attributes/normal/${name}`, { type: "text" });
+    // 400: another visitor's signup made it a moment ago.
+    if (res.status !== 400) await check(res, `field ${name}`);
+  }
+  const lists = await all("contacts/lists", "lists");
 
   let folder: number | undefined;
   const idOf = async (name: string) => {
@@ -96,8 +122,7 @@ async function store(brand: Brand, lead: Lead, at: string) {
   if (lead.phone) attributes.PHONE_NUMBER = lead.phone;
   if (lead.consent) attributes.MARKETING_CONSENT = `${at} ${brand.short}: "${brand.consent}"`;
 
-  const res = await call("POST", "contacts", { email: lead.email, attributes, listIds: lead.consent ? [list, news] : [list], updateEnabled: true });
-  if (!res.ok) throw new Error(`Brevo contact: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  await check(await call("POST", "contacts", { email: lead.email, attributes, listIds: lead.consent ? [list, news] : [list], updateEnabled: true }), "contact");
 }
 
 async function send(brand: Brand, to: string[], replyTo: string, mail: { subject: string; html: string; text: string }) {
@@ -110,17 +135,20 @@ async function send(brand: Brand, to: string[], replyTo: string, mail: { subject
     textContent: mail.text,
     tags: [`${brand.key}-signup`],
   });
-  if (!res.ok) throw new Error(`Brevo email: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  await check(res, "email");
 }
 
 /**
  * Saves the lead and tells the team. It counts as captured if either of those worked, because the
  * team's email carries every answer. The confirmation goes out only once it is captured.
  */
-export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured: boolean; confirmed: boolean }> {
+export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured: boolean; confirmed: boolean; ref: string }> {
   const at = new Date().toISOString();
   const team = notifyTo();
+  // Which step Brevo refused and its status number, nothing more: safe to show, and enough to start from.
+  const refused: string[] = [];
   const log = (what: string) => (err: unknown) => {
+    refused.push(`${what.replace(" ", "-")}:${err instanceof Refused ? err.status : "none"}`);
     // No names or addresses in the logs.
     console.error(`[leads] ${brand.key} ${what} failed:`, err instanceof Error ? err.message.replaceAll(lead.email, "[email]") : "unknown");
     return false;
@@ -129,7 +157,7 @@ export async function captureLead(brand: Brand, lead: Lead): Promise<{ captured:
     store(brand, lead, at).then(() => true, log("store")),
     send(brand, team, lead.email, teamMail(brand, lead, at)).then(() => true, log("team email")),
   ]);
-  if (!stored && !told) return { captured: false, confirmed: false };
+  if (!stored && !told) return { captured: false, confirmed: false, ref: refused.join(" ") };
   const confirmed = await send(brand, [lead.email], team[0], confirmationMail(brand, lead)).then(() => true, log("confirmation"));
-  return { captured: true, confirmed };
+  return { captured: true, confirmed, ref: refused.join(" ") };
 }
